@@ -1,0 +1,16 @@
+{
+  "framework": null,
+  "buildCommand": "node build-web.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/schemes.js": {
+      "includeFiles": "data/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:route(info|healthz|patram|search|ask|saved|stt|tts)",
+      "destination": "/api/schemes?route=:route"
+    }
+  ]
+}

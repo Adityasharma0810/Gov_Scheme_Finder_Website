@@ -1,0 +1,145 @@
+{
+  "adapter_config": {
+    "attention_dropout": 0.0,
+    "dtype": "float16",
+    "float32_attention": false,
+    "head_dim": 72,
+    "hidden_act": "silu",
+    "hidden_size": 1152,
+    "initializer_range": 0.02,
+    "intermediate_size": 11008,
+    "model_type": "patram15_adapter",
+    "num_attention_heads": 16,
+    "text_hidden_size": 4096,
+    "vision_feature_layers": [
+      -3,
+      -9
+    ]
+  },
+  "architectures": [
+    "Patram15ForConditionalGeneration"
+  ],
+  "auto_map": {
+    "AutoConfig": "configuration_patram15.Patram15Config",
+    "AutoModelForImageTextToText": "modeling_patram15.Patram15ForConditionalGeneration"
+  },
+  "dtype": "float16",
+  "frame_end_token_id": 100286,
+  "frame_start_token_id": 100285,
+  "image_col_token_id": 100281,
+  "image_end_token_id": 100279,
+  "image_low_res_token_id": 100284,
+  "image_patch_token_id": 100280,
+  "image_start_token_id": 100278,
+  "initializer_range": 0.02,
+  "low_res_image_start_token_id": 100282,
+  "model_type": "patram15",
+  "quantization_config": {
+    "quant_config": {
+      "offload_meta": false,
+      "scale_quant_params": null,
+      "weight_quant_params": {
+        "axis": 1,
+        "channel_wise": true,
+        "group_size": 64,
+        "nbits": 3,
+        "optimize": true,
+        "round_zero": false,
+        "view_as_float": false
+      },
+      "zero_quant_params": null
+    },
+    "quant_method": "hqq",
+    "skip_modules": [
+      "lm_head",
+      "vision",
+      "visual",
+      "image_encoder",
+      "image_projector",
+      "multi_modal_projector",
+      "connector",
+      "vit.",
+      "wte.",
+      "output_projection"
+    ]
+  },
+  "text_config": {
+    "attention_dropout": 0.0,
+    "dtype": "float16",
+    "extra_vocab_size": 128,
+    "head_dim": 128,
+    "hidden_act": "silu",
+    "hidden_size": 4096,
+    "initializer_range": 0.02,
+    "intermediate_size": 11008,
+    "max_position_embeddings": 65536,
+    "model_type": "patram15_text",
+    "num_attention_heads": 32,
+    "num_hidden_layers": 32,
+    "num_key_value_heads": 32,
+    "qk_norm_per_head": false,
+    "qkv_bias": false,
+    "rms_norm_eps": 1e-06,
+    "rope_scaling": {
+      "attention_factor": 1.2079441541679836,
+      "beta_fast": 32.0,
+      "beta_slow": 1.0,
+      "factor": 8.0,
+      "original_max_position_embeddings": 8192,
+      "rope_type": "yarn"
+    },
+    "rope_scaling_layers": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      20,
+      21,
+      22,
+      24,
+      25,
+      26,
+      28,
+      29,
+      30
+    ],
+    "rope_theta": 500000.0,
+    "use_cache": true,
+    "use_qk_norm": true,
+    "vocab_size": 100278
+  },
+  "tie_word_embeddings": false,
+  "transformers_version": "4.57.6",
+  "use_cache": true,
+  "use_frame_special_tokens": false,
+  "vision_config": {
+    "attention_dropout": 0.0,
+    "dtype": "float16",
+    "float32_attention": false,
+    "head_dim": 72,
+    "hidden_act": "gelu_pytorch_tanh",
+    "hidden_size": 1152,
+    "image_size": [
+      378,
+      378
+    ],
+    "initializer_range": 0.02,
+    "intermediate_size": 4304,
+    "layer_norm_eps": 1e-06,
+    "model_type": "patram15_vision",
+    "num_attention_heads": 16,
+    "num_hidden_layers": 27,
+    "patch_size": 14
+  }
+}

@@ -4,7 +4,8 @@ import { states, location } from "./terms.js";
 export const districts = Object.fromEntries(states.map((s) => [s, []]));
 const byName = new Map(),
   codes = new Set();
-for (const r of parse(fs.readFileSync("data/districts.08Dec2026.csv"), {
+const directory = new URL("./data/districts.08Dec2026.csv", import.meta.url);
+for (const r of parse(fs.readFileSync(directory), {
   columns: true,
 })) {
   const state = states.find(

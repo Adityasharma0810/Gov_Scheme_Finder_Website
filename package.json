@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node --env-file-if-exists=.env server.js",
+    "build:web": "node build-web.mjs",
+    "patram:bridge": "node patram-bridge.mjs",
     "build": "node build.js"
   },
   "keywords": [],

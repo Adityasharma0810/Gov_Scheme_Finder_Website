@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const python =
@@ -7,10 +7,22 @@ const python =
   (process.platform === "win32"
     ? ".venv/Scripts/python.exe"
     : ".venv/bin/python");
-const installed = existsSync(
-  "models/Patram15-HQQ-3bit/model.safetensors.index.json",
-);
-export const useLocal = process.env.PATRAM_BACKEND !== "remote" && installed;
+function installed() {
+  const folder = "models/Patram15-HQQ-3bit/";
+  const index = folder + "model.safetensors.index.json";
+  if (!existsSync(index)) return false;
+  const files = new Set(
+    Object.values(JSON.parse(readFileSync(index, "utf8")).weight_map),
+  );
+  return (
+    files.size > 0 && [...files].every((name) => existsSync(folder + name))
+  );
+}
+export const useLocal =
+  process.env.RENDER !== "true" &&
+  process.env.VERCEL !== "1" &&
+  !["remote", "chat", "hf"].includes(process.env.PATRAM_BACKEND) &&
+  installed();
 let state = { status: useLocal ? "starting" : "unavailable" };
 let worker, timer, active;
 const waiting = [];

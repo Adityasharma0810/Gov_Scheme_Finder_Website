@@ -1,0 +1,11 @@
+{
+  "bos_token_id": 100257,
+  "eos_token_id": [
+    100257,
+    100265
+  ],
+  "pad_token_id": 100277,
+  "do_sample": true,
+  "transformers_version": "4.57.1",
+  "temperature": 0.2
+}

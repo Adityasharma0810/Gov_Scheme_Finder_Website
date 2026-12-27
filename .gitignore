@@ -3,9 +3,13 @@ node_modules/
 *.log
 .venv/
 __pycache__/
-models/
+models/*
+!models/Patram15-HQQ-3bit/
 .cuda/
 .wheel-tmp/
 *.zip
+*.zip.[0-9][0-9][0-9]
+dist/
+.vercel/
 *.safetensors
 *.png

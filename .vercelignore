@@ -1,0 +1,14 @@
+models/
+.env
+.env.*
+.venv/
+.cuda/
+.wheel-tmp/
+*.zip
+*.zip.*
+*.safetensors
+*.log
+*.png
+*.ipynb
+gov_scheme_data.csv
+dist/

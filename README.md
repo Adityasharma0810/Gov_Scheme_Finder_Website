@@ -8,6 +8,8 @@ The catalogue contains **3,397 distinct records** across **15 categories**. The 
 
 [Quick start](#quick-start) · [Fresh installation](#fresh-installation) · [How search works](#how-search-works) · [Configuration](#configuration) · [Data](#catalogue-and-geography) · [API](#local-http-api) · [Evaluation](#evaluation) · [Troubleshooting](#troubleshooting)
 
+For the hosted site, follow the [Vercel, Render and Hugging Face deployment guide](DEPLOY.md). You can use the same project folder for both local and hosted use.
+
 ## Quick start
 
 If the dependencies and checkpoint are already installed, start the server from the project folder in PowerShell.
@@ -61,7 +63,7 @@ For CPU-only use, skip the CUDA wheel command and install [requirements-patram.t
 
 ### 3. Install the 3-bit checkpoint
 
-The local runner expects the **Patram 1.5-7B HQQ 3-bit Safetensors export**, with group size 64 and axis 1. The model directory is excluded from version control. A benchmark report ZIP contains results only. The original Hugging Face weights and GGUF files have different layouts.
+The local runner expects the **Patram 1.5-7B HQQ 3-bit Safetensors export**, with group size 64 and axis 1. Git tracks the checkpoint configuration and tokenizer under `models/Patram15-HQQ-3bit/`. The seven large weight shards and ZIP archives are distributed separately. A benchmark report ZIP contains results only. The original Hugging Face weights and GGUF files have different layouts.
 
 Extract the model ZIP **into `models/`**. Check that the archive did not add another parent directory. The supplied export has seven weight shards totalling about 6.93 GiB.
 
@@ -134,20 +136,22 @@ Use [.env.example](.env.example) as a template. After changing `.env`, stop the 
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3101` | Local HTTP port. The browser test scripts assume 3101. |
-| `PATRAM_BACKEND` | `auto` | Selects the local worker when its weight index exists. Set `remote` to use the image-based ranking endpoint. |
+| `PATRAM_BACKEND` | `auto` | Uses installed local weights outside Render. Use `hf` for the Hugging Face handler, `chat` for a chat-completions service or `remote` for image-based ranking alone. |
 | `PATRAM_PYTHON` | Python in `.venv` | Override the worker's interpreter path. |
 | `PATRAM_CPU` | Unset | Set to `1` to force CPU inference. |
 | `PATRAM_EAGER` | Unset | Set to `1` to bypass the custom CUDA kernels. |
-| `PATRAM_URL` | `http://127.0.0.1:8000/v1/chat/completions` | Full chat completions URL for remote ranking. |
+| `PATRAM_URL` | Local port 8000 for image ranking | In `hf` mode use the exact protected endpoint URL. In `chat` mode use the full HTTPS chat-completions URL. |
 | `PATRAM_MODEL` | `bharatgenai/Patram1.5-7B` | Model ID accepted by the remote endpoint. |
-| `PATRAM_KEY` | Unset | Optional bearer token for that endpoint. |
+| `PATRAM_KEY` | Unset | Server-side bearer token required for `hf` and `chat`. |
+| `FRONTEND_ORIGIN` | Unset | On Render, the exact Vercel production origin allowed to call the API. |
+| `API_ORIGIN` | Unset | Vercel uses its bundled API by default. Set this at build time to use a separate Render service. |
 | `SARVAM_API_KEY` | Unset | Enables speech input and playback. |
 
-**Remote ranking.** The endpoint must accept image and text inputs. [search.js](search.js) sends the query, location context and a generated image of up to eight shortlisted records. It accepts up to five IDs from that list. The per-scheme question panel is local only. If the local worker fails after startup, the app falls back to catalogue results without switching to a remote service.
+**Hosted Patram.** Both `hf` and `chat` support ranking and questions about a selected scheme. They send text prompts containing the shortlisted records or selected excerpts. The older `remote` mode accepts an image of up to eight records and supports ranking alone. If a model request fails, search falls back to the catalogue.
 
 **Voice.** With a Sarvam key, the microphone records up to 28 seconds. [speech.js](speech.js) sends the audio to [Saaras](https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe) for English translation. Review the transcript before searching. **Listen to benefits** sends the scheme name and benefits, up to 1,200 characters combined, to [Bulbul](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) for English playback.
 
-**Privacy.** Local questions and answers stay on the machine. The app keeps the current conversation in memory and bookmarks in browser storage. Voice requests and remote ranking send the inputs described above to their respective services. The server listens on `127.0.0.1` and has no user accounts. Keep it local unless you add access controls, rate limits and transport security.
+**Privacy.** Local inference stays on the machine. Hosted inference sends the query, location or question, relevant excerpts and up to two previous exchanges to the configured model service. Bookmarks stay in browser storage. The local server listens on `127.0.0.1`. On Render it accepts the configured frontend over HTTPS. The demo has shared rate limits and no user accounts.
 
 ## Catalogue and geography
 
@@ -181,7 +185,8 @@ IDs are zero-based CSV row positions. Each distinct record uses its first occurr
 | Endpoint | Request and response |
 | --- | --- |
 | `GET /info` | States, districts, category counts, record count and feature flags. |
-| `GET /patram` | Local worker status and busy flag. A ready worker includes the device and acceleration status. |
+| `GET /healthz` | API process health, independent of the model. |
+| `GET /patram` | Local worker status or hosted backend configuration. Verify hosted inference with a real search and question. |
 | `POST /search` | Optional `q` (up to 600 characters), `region`, `district`, `category` and `offset`. Returns `items` and `total`, or `options` for an ambiguous location. Catalogue pages contain up to 12 results. |
 | `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. |
 | `POST /saved` | An `ids` array. Returns the corresponding catalogue records. The browser stores the bookmarks. |
@@ -237,8 +242,8 @@ The [Colab comparison](Patram_Evaluation.html) tested 1-, 2-, 3- and 4-bit confi
 | Symptom | What to check |
 | --- | --- |
 | Startup reports a missing JSON file | Run `npm run build` from the project root with both CSV inputs present. |
-| No question panel | Check `GET /info` for `local: true`. Verify the checkpoint path and remove any `PATRAM_BACKEND=remote` override. Restart the server. |
-| Model stays offline | Inspect the server terminal for the Python error. Check `PATRAM_PYTHON`, the seven shards and the 3-bit group-64 layout. `GET /patram` reports local status only. |
+| No question panel | Check `GET /info` for `local: true` or `chat: true`. Verify the checkpoint path or hosted backend settings. Restart the server. |
+| Model stays offline | For local use, inspect the Python error and check `PATRAM_PYTHON` and the seven shards. For hosted use, check the endpoint status, URL and token permissions. |
 | GPU is idle or responses are slow | Check `device` and `accelerated` in `GET /patram`. The configured laptop loads PyTorch from `.cuda/` before `.venv/`. Check for CPU or eager overrides and rerun the runtime test. |
 | CUDA runs out of memory | Stop duplicate workers and GPU-heavy apps. For a slower CPU run, set `PATRAM_CPU=1` in `.env` and restart. |
 | Question fails or returns an incomplete answer | Ask one short question, then expand the source excerpts and check the full scheme. The worker has a token limit and a short queue. |

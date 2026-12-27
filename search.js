@@ -1,8 +1,10 @@
 import fs from "node:fs";
-import { createCanvas } from "@napi-rs/canvas";
 import { location, words } from "./terms.js";
-export const [rows, g] = ["schemes", "graph"].map((n) =>
-  JSON.parse(fs.readFileSync("data/" + n + ".json")),
+export const rows = JSON.parse(
+  fs.readFileSync(new URL("./data/schemes.json", import.meta.url), "utf8"),
+);
+export const g = JSON.parse(
+  fs.readFileSync(new URL("./data/graph.json", import.meta.url), "utf8"),
 );
 const normalized = (s) =>
   s
@@ -52,6 +54,7 @@ export function shortlist(q, region, category, district) {
   return [...score.keys()].sort((a, b) => rank(b) - rank(a));
 }
 export async function rerank(ids, q) {
+  const { createCanvas } = await import("@napi-rs/canvas");
   const canvas = createCanvas(1280, 1280),
     c = canvas.getContext("2d");
   c.fillStyle = "white";

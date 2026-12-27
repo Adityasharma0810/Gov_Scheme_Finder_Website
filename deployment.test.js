@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { once } from "node:events";
+import test from "node:test";
+
+test("Render accepts only the configured site and uses the HF handler for search and Q&A", async (t) => {
+  const origin = "https://schemesetu.example";
+  const host = "schemesetu.onrender.com";
+  const endpoint = "https://inference.example";
+  Object.assign(process.env, {
+    RENDER: "true",
+    RENDER_EXTERNAL_HOSTNAME: host,
+    FRONTEND_ORIGIN: origin,
+    PATRAM_BACKEND: "hf",
+    PATRAM_URL: endpoint,
+    PATRAM_KEY: "test-key",
+    PORT: "0",
+  });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, endpoint);
+    assert.equal(options.headers.Authorization, "Bearer test-key");
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    return Response.json({
+      generated_text: calls.length === 1 ? "1" : "Landholding papers",
+    });
+  });
+  const { server } = await import("./server.js");
+  t.after(() => server.close());
+  if (!server.listening) await once(server, "listening");
+  function request(path, method = "GET", data, from = origin) {
+    return new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: "127.0.0.1",
+          port: server.address().port,
+          path,
+          method,
+          headers: { host, origin: from, "sec-fetch-site": "cross-site" },
+        },
+        (response) => {
+          let body = "";
+          response.on("data", (chunk) => {
+            body += chunk;
+          });
+          response.on("end", () =>
+            resolve({
+              code: response.statusCode,
+              headers: response.headers,
+              body: body && JSON.parse(body),
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end(data && JSON.stringify(data));
+    });
+  }
+  assert.equal((await request("/healthz")).code, 200);
+  assert.equal(
+    (await request("/search", "POST", { q: "test" }, "https://other.example"))
+      .code,
+    403,
+  );
+  const preflight = await request("/stt", "OPTIONS");
+  assert.equal(preflight.code, 204);
+  assert.equal(preflight.headers["access-control-allow-origin"], origin);
+  const { body: info } = await request("/info");
+  assert.equal(info.chat, true);
+  assert.equal(info.backend, "hf");
+  assert.equal(info.local, false);
+  assert.ok(!JSON.stringify(info).includes("test-key"));
+  const { body: result } = await request("/search", "POST", { q: "PM Kisan" });
+  assert.equal(result.items[0].id, 2426);
+  assert.equal(result.backend, "hf");
+  assert.equal(result.mode, "Patram 1.5 · 3-bit");
+  const { body: reply } = await request("/ask", "POST", {
+    id: 2426,
+    q: "What documents do I need?",
+  });
+  assert.equal(reply.answer, "Landholding papers");
+  assert.equal(reply.backend, "hf");
+  assert.equal(reply.sources[0].key, "documents");
+  assert.match(calls[1].inputs, /Landholding papers/);
+  assert.deepEqual(
+    calls.map((c) => c.parameters.max_new_tokens),
+    [8, 112],
+  );
+});
+
+test("Chat mode works with the authenticated local bridge", async (t) => {
+  process.env.PATRAM_BACKEND = "chat";
+  process.env.PATRAM_URL = "https://bridge.example/v1/chat/completions";
+  process.env.PATRAM_KEY = "bridge-test";
+  const { remoteGenerate } = await import("./patram-chat.mjs?bridge");
+  t.mock.method(globalThis, "fetch", async (url, { headers, body }) => {
+    assert.equal(url, process.env.PATRAM_URL);
+    assert.equal(headers.Authorization, "Bearer bridge-test");
+    assert.deepEqual(JSON.parse(body).messages, [
+      { role: "user", content: "question" },
+    ]);
+    return Response.json({ choices: [{ message: { content: "answer" } }] });
+  });
+  assert.equal((await remoteGenerate("question", 112)).answer, "answer");
+});

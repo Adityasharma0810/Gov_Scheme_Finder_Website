@@ -1,0 +1,11 @@
+{
+  "auto_map": {
+    "AutoProcessor": "processing_patram15.Patram15Processor"
+  },
+  "image_use_col_tokens": true,
+  "processor_class": "Patram15Processor",
+  "use_frame_special_tokens": false,
+  "use_single_crop_col_tokens": false,
+  "use_single_crop_start_token": true,
+  "video_use_col_tokens": false
+}

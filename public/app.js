@@ -20,9 +20,11 @@ function icons() {
       i.style.setProperty("--src", "url(/" + i.dataset.i + ".svg)"),
     );
 }
+const apiOrigin =
+  document.querySelector('meta[name="api-origin"]')?.content || "";
 async function api(path, data) {
   const response = await fetch(
-    "/" + path,
+    apiOrigin + "/" + path,
     data
       ? {
           method: "POST",
@@ -33,27 +35,63 @@ async function api(path, data) {
   if (!response.ok) throw Error();
   return response.json();
 }
-const info = await api("info");
-async function modelState() {
+const loading = setTimeout(() => {
+  msg.textContent =
+    "Connecting to the scheme catalogue. The first visit may take a minute…";
+}, 1500);
+const info = await api("info")
+  .catch((error) => {
+    msg.textContent =
+      "Could not reach the catalogue. Please refresh in a minute.";
+    throw error;
+  })
+  .finally(() => clearTimeout(loading));
+function sourceLabel(backend) {
+  return (
+    {
+      local: "Local",
+      hf: "Hugging Face API",
+      chat: "Remote API",
+      remote: "Remote API",
+      catalogue: "Catalogue only",
+    }[backend] || "Unknown source"
+  );
+}
+let refreshModel;
+async function modelState(outcome = "configured") {
   const target = $("#modelState");
+  const source = sourceLabel(info.backend);
+  target.hidden = false;
+  if (info.backend === "catalogue") {
+    target.textContent = source;
+    target.className = "catalogue";
+    return;
+  }
+  target.className = outcome;
+  target.textContent =
+    outcome === "failed"
+      ? source + " · Last request failed"
+      : "Patram 1.5 · " + source;
+  target.title = outcome === "configured" ? "Configured model source" : "";
   if (!info.local) return;
+  clearTimeout(refreshModel);
   try {
     const data = await api("patram");
-    target.hidden = false;
     target.className = data.status;
     target.textContent =
-      "Patram 1.5 · " +
+      "Patram 1.5 · Local " +
       (data.status === "ready"
         ? data.device === "cuda"
           ? "GPU + RAM"
           : "CPU"
         : data.status === "starting"
-          ? "Loading…"
-          : "Offline");
+          ? "· Loading…"
+          : "· Offline");
     target.title = data.gpu || "Local 3-bit checkpoint";
-    if (data.status === "starting") setTimeout(modelState, 2000);
+    if (data.status === "starting") refreshModel = setTimeout(modelState, 2000);
   } catch {
-    target.hidden = true;
+    target.textContent = "Local · Status unavailable";
+    target.className = "failed";
   }
 }
 modelState();
@@ -144,7 +182,11 @@ $("#how").onclick = () =>
   popup(
     "<h2>How it works</h2><p>Describe your work, studies or goal in English. Select a state and district to narrow your search. Avoid sharing personal identifiers.</p><h3>How we match</h3><p>Search covers " +
       info.count.toLocaleString("en-IN") +
-      " distinct schemes. State and district mentions are inferred from the text. District matches get priority alongside state and central schemes. Check the full eligibility rules before applying.</p><h3>Voice and privacy</h3><p>Patram selects the first suggestion from a shortlist. Other matches come from the catalogue. Select View scheme to ask about documents, eligibility or application steps. Your local assistant reads excerpts from that scheme. Check its answer against the source text. Sarvam AI translates your recording to English and reads benefits aloud in English. Saved schemes stay in this browser.</p>",
+      " distinct schemes. State and district mentions are inferred from the text. District matches get priority alongside state and central schemes. Check the full eligibility rules before applying.</p><h3>Voice and privacy</h3><p>When enabled, Patram compares shortlisted schemes. Check its answers against the source text. " +
+      (info.chat || info.backend === "remote"
+        ? "Search text, location, questions, recent conversation and scheme excerpts may be sent to a remote Patram server. "
+        : "") +
+      "When voice is enabled, Sarvam AI receives your recording or the requested benefits text. Saved schemes stay in this browser.</p>",
   );
 function label(r) {
   return r.level === "Central"
@@ -193,7 +235,7 @@ function detail(r) {
   listen.onclick = async () => {
     if (!info.voice) {
       note.textContent =
-        "Add SARVAM_API_KEY in .env and restart the server to enable speech.";
+        "Audio playback is unavailable. Read the benefits below.";
       return;
     }
     if (audio && !audio.paused) {
@@ -232,7 +274,7 @@ async function search(category = "", bookmarks = false, offset = 0) {
   grid.className = "results";
   grid.innerHTML = "";
   msg.textContent =
-    !bookmarks && !category && q && info.local
+    !bookmarks && !category && q && (info.local || info.chat)
       ? "Patram is comparing schemes for you…"
       : "Finding schemes…";
   $("h2").textContent = bookmarks
@@ -253,17 +295,18 @@ async function search(category = "", bookmarks = false, offset = 0) {
         data.options.join(" or ");
       return;
     }
+    const ranked = data.backend && data.backend !== "catalogue";
+    if (ranked || data.fallback) modelState(ranked ? "ready" : "failed");
     msg.textContent = bookmarks
       ? "Saved on this device"
       : [
-          data.mode,
+          ranked ? data.mode + " · " + sourceLabel(data.backend) : data.mode,
           data.district,
           data.region,
           "Check eligibility before applying.",
         ]
           .filter(Boolean)
           .join(" · ");
-    const ranked = data.mode?.startsWith("Patram");
     if (!bookmarks && !category && !ranked)
       $("h2").textContent = "Catalogue matches";
     if (!data.items.length)
@@ -356,7 +399,7 @@ const mic = $("#mic");
 mic.onclick = async () => {
   if (!info.voice) {
     status.textContent =
-      "Voice needs a Sarvam AI key. Add SARVAM_API_KEY in .env and restart.";
+      "Voice input is unavailable. Please type your question.";
     return;
   }
   if (recorder?.state === "recording") {
@@ -398,11 +441,13 @@ mic.onclick = async () => {
 };
 browse();
 function assistantPanel() {
-  if (!info.local) return "";
+  if (!info.local && !info.chat) return "";
   return (
     '<section class="assistant"><div class="ask-title">' +
     icon("messages-square") +
-    "<strong>Ask about this scheme</strong><span>Patram 1.5</span></div>" +
+    "<strong>Ask about this scheme</strong><span>Patram 1.5 · " +
+    sourceLabel(info.backend) +
+    "</span></div>" +
     '<div class="conversation" role="log" aria-live="polite"></div>' +
     '<div class="prompts"><button>What documents do I need?</button><button>Where can I apply?</button><button>Who is eligible?</button></div>' +
     '<form id="askForm"><textarea maxlength="480" aria-label="Question about this scheme" placeholder="I have proof of income and address. What else do I need?" required></textarea><button aria-label="Ask Patram" title="Ask Patram">' +
@@ -459,12 +504,17 @@ function attachAssistant(scheme) {
         history: history.slice(-2),
       });
       if (!form.isConnected) return;
+      modelState("ready");
       reply.textContent = data.answer;
       history.push({ question: q, answer: data.answer.slice(0, 2000) });
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent =
-        "Check source excerpts · " + data.seconds.toFixed(1) + " s";
+        "Check source excerpts · " +
+        sourceLabel(data.backend) +
+        " · " +
+        data.seconds.toFixed(1) +
+        " s";
       details.append(summary);
       for (const source of data.sources) {
         const button = document.createElement("button");
@@ -479,6 +529,7 @@ function attachAssistant(scheme) {
       }
       turn.append(details);
     } catch {
+      modelState("failed");
       input.value = q;
       reply.textContent =
         "Patram could not answer this time. Try a shorter question or check the full scheme record below.";
@@ -486,7 +537,6 @@ function attachAssistant(scheme) {
       lock(false);
       scroll();
       if (form.isConnected && dialog.open) input.focus({ preventScroll: true });
-      modelState();
     }
   };
 }
