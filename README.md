@@ -104,12 +104,10 @@ The earlier [Colab notebook](Patram_Colab.ipynb) is retained for reference. Use 
 
 ```mermaid
 flowchart TD
-    Voice[Microphone] -->|Optional Sarvam translation| Query[English query]
+    Voice[Microphone] -->|Sarvam translation| Query[English query]
     Query --> Route[Resolve state and district]
-    Route --> Index[Filter and score indexed schemes]
-    Index -->|Up to six records| Model[Local Patram 1.5]
+    Route --> Model[Local Patram 1.5]
     Model -->|Select one| Results[Suggested schemes]
-    Index -->|Model unavailable| Results
     Results --> Record[Open a scheme]
     Browse[Categories and bookmarks] --> Record
     Record --> Context[Question and selected record excerpts]
