@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SchemeSetu • Government scheme finder</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <nav>
+      <a href="/" class="brand"
+        ><svg width="41" height="40" viewBox="0 0 42 40">
+          <circle cx="21" cy="9" r="6" fill="#f49941" />
+          <path
+            d="M2 30Q21 -3 40 30M10 33Q21 12 32 33"
+            fill="none"
+            stroke="#087869"
+            stroke-width="5"
+            stroke-linecap="round"
+          /></svg
+        >Scheme<span>Setu</span></a
+      ><span id="modelState" role="status" hidden></span
+      ><button id="how" aria-label="How it works">
+        <i data-i="circle-help"></i>How it works</button
+      ><button id="saved">
+        <i data-i="bookmark"></i>Saved <b id="count">0</b>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section id="hero">
+      <div class="eyebrow">
+        <span></span>GOVERNMENT SCHEME FINDER<span></span>
+      </div>
+      <h1>Find the right scheme <em>for you</em></h1>
+      <p>
+        Tell us about yourself and the support you need. Type or speak to get
+        started.
+      </p>
+      <form>
+        <textarea
+          maxlength="600"
+          aria-label="Describe your situation"
+          placeholder="I’m a farmer looking for help with irrigation…"
+        ></textarea>
+        <div class="bar">
+          <i data-i="map-pin"></i
+          ><select aria-label="State or union territory" id="state">
+            <option value="">All states</option></select
+          ><select aria-label="District" id="district" disabled>
+            <option value="">All districts</option>
+          </select>
+          <button
+            type="button"
+            id="mic"
+            aria-label="Speak with Sarvam AI"
+            title="Speak with Sarvam AI"
+          >
+            <i data-i="mic"></i></button
+          ><button id="submit">
+            Find schemes <i data-i="arrow-right"></i>
+          </button>
+        </div>
+      </form>
+      <div id="status" role="status"></div>
+      <div id="ideas">
+        Try asking <button>Scholarships for students</button
+        ><button>Small business loans</button><button>Help with housing</button>
+      </div>
+    </section>
+    <section id="content">
+      <div class="heading">
+        <h2>Browse by category</h2>
+        <button id="more">
+          View all categories <i data-i="arrow-right"></i>
+        </button>
+      </div>
+      <div id="message"></div>
+      <div id="grid"></div>
+    </section>
+  </main>
+  <footer>
+    SchemeSetu is an independent finder. Confirm eligibility and deadlines with
+    the issuing department.
+  </footer>
+  <dialog>
+    <button id="close" aria-label="Close"><i data-i="x"></i></button>
+    <article></article>
+  </dialog>
+  <script src="/app.js" type="module"></script>
+</html>

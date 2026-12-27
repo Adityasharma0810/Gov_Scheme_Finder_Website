@@ -1,0 +1,252 @@
+# SchemeSetu
+
+SchemeSetu helps people find Indian government schemes and understand how to apply. Describe a need in English, choose a state and district, or browse by category. Open a scheme to ask **what documents are missing, where to apply, or which eligibility rule applies**. Each answer includes the catalogue excerpts that Patram used.
+
+The catalogue contains **3,397 distinct records** across **15 categories**. The location directory covers **790 districts** in **36 states and union territories**.
+
+> SchemeSetu is an independent discovery tool. The catalogue is a snapshot. Confirm current rules, deadlines and application links with the issuing department before applying. Describe documents by name and leave out ID numbers, bank details and other personal information.
+
+[Quick start](#quick-start) · [Fresh installation](#fresh-installation) · [How search works](#how-search-works) · [Configuration](#configuration) · [Data](#catalogue-and-geography) · [API](#local-http-api) · [Evaluation](#evaluation) · [Troubleshooting](#troubleshooting)
+
+## Quick start
+
+If the dependencies and checkpoint are already installed, start the server from the project folder in PowerShell.
+
+```powershell
+npm start
+```
+
+Open [SchemeSetu](http://127.0.0.1:3101). Keep the terminal open. The Node server starts the local Python worker when it finds the checkpoint. [Model status](http://127.0.0.1:3101/patram) changes from `starting` to `ready`. On the configured RTX 4050, expect `device: "cuda"` and `accelerated: true`. Press **Ctrl+C** in the terminal to stop the server and release the model.
+
+### Try a search and a follow-up
+
+1. Search for **PM-KISAN** and open **Pradhan Mantri Kisan Samman Nidhi** with **View scheme**.
+2. Under **Ask about this scheme**, enter *I have Aadhaar and a savings bank account. Which other listed document do I need?* The supplied record lists **landholding papers**.
+3. Expand **Check source excerpts** to compare the answer with the record. Use the section links to read the full text.
+4. Ask *Where can I apply?* or use **Check on myScheme** to open the external listing. Save the scheme with the bookmark icon.
+
+For a location-based search, try *I am a farmer in Pune and need help with irrigation*. The app resolves Pune to Maharashtra. For *Scholarship in Bilaspur*, it asks you to choose between Chhattisgarh and Himachal Pradesh.
+
+You can also open any scheme directly from a category or **Saved**. Each newly opened panel starts a fresh conversation. Bookmarks stay in the current browser profile.
+
+## Fresh installation
+
+Run these PowerShell commands from the project root. We tested on Windows with Node.js 26.13.1, Python 3.12.16, an RTX 4050 Laptop GPU with 6 GB VRAM, and 24 GB of system RAM.
+
+### 1. Start with the catalogue
+
+Use Node.js 22.9 or later with npm. The generated JSON files are already in [data/](data/).
+
+```powershell
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm test
+npm start
+```
+
+Category browsing, search, scheme details and bookmarks work without model weights. With the default configuration and no local checkpoint, a text search tries the Patram endpoint on localhost and falls back to indexed results if it cannot connect. The **Ask about this scheme** panel requires the local checkpoint.
+
+### 2. Install the local Patram runtime
+
+Stop the server before changing the environment. For an NVIDIA machine, install the CUDA build of PyTorch first.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+.\.venv\Scripts\python.exe -m pip install -r requirements-patram.txt
+.\.venv\Scripts\python.exe test_patram_runtime.py
+```
+
+For CPU-only use, skip the CUDA wheel command and install [requirements-patram.txt](requirements-patram.txt). CPU inference can take considerably longer. The runtime test checks the 3-bit math on small tensors and skips the GPU check if CUDA is unavailable. It does not need the checkpoint.
+
+### 3. Install the 3-bit checkpoint
+
+The local runner expects the **Patram 1.5-7B HQQ 3-bit Safetensors export**, with group size 64 and axis 1. The model directory is excluded from version control. A benchmark report ZIP contains results only. The original Hugging Face weights and GGUF files have different layouts.
+
+Extract the model ZIP **into `models/`**. Check that the archive did not add another parent directory. The supplied export has seven weight shards totalling about 6.93 GiB.
+
+```text
+models/
+├── Patram15-HQQ-3bit/
+│   ├── config.json
+│   ├── generation_config.json
+│   ├── tokenizer.json
+│   ├── model.safetensors.index.json
+│   └── model-00001-of-00007.safetensors … model-00007-of-00007.safetensors
+└── benchmark/
+    └── settings.json
+```
+
+Keep the other files from the archive. The website uses the model folder. The standalone evaluation also reads `benchmark/settings.json`.
+
+```powershell
+Test-Path .\models\Patram15-HQQ-3bit\model.safetensors.index.json
+(Get-ChildItem .\models\Patram15-HQQ-3bit\*.safetensors).Count
+npm start
+```
+
+With the checkpoint installed, local text inference runs without a Hugging Face token, Colab session or external inference server.
+
+<details>
+<summary>Build the checkpoint in Colab if you do not have the export</summary>
+
+1. Obtain access to [BharatGen's Patram 1.5-7B](https://huggingface.co/bharatgenai/Patram1.5-7B) with the account that owns your [Hugging Face read token](https://huggingface.co/settings/tokens).
+2. Upload [Patram_Colab_T4_v2.ipynb](Patram_Colab_T4_v2.ipynb) to a GPU runtime. Add `HF_TOKEN` in Colab Secrets and grant notebook access. The notebook downloads the original model and runs the publisher's custom model code at a pinned revision.
+3. Enable `RUN_3_BIT`. To test just the 3-bit model, disable the other bit settings and the reference run. Keep `EXPORT` set to `"off"` for the benchmark.
+4. After the 3-bit run passes all eight checks, append the contents of [Export_Patram_3bit.py](Export_Patram_3bit.py) as a Colab cell. It saves, reloads and checks the export. It also packages the benchmark settings used by the local evaluation.
+5. If saving stops at the processor's missing `audio_tokenizer` attribute **after the shards were written**, keep the runtime connected. Run [Patram_Recovery_to_Drive.py](Patram_Recovery_to_Drive.py) in a new cell. It restores processor files, verifies the checkpoint and uploads the ZIP to **My Drive / SchemeSetu** after authorization. If a complete ZIP already exists, set `ZIP_PATH` to its Colab path and use [Patram_Drive_Upload.py](Patram_Drive_Upload.py) alone.
+
+The earlier [Colab notebook](Patram_Colab.ipynb) is retained for reference. Use the T4 revision for the FP16 compatibility fixes. Keep the model license and notices with the export.
+
+</details>
+
+## How search works
+
+```mermaid
+flowchart TD
+    Voice[Microphone] -->|Optional Sarvam translation| Query[English query]
+    Query --> Route[Resolve state and district]
+    Route --> Index[Filter and score indexed schemes]
+    Index -->|Up to six records| Model[Local Patram 1.5]
+    Model -->|Select one| Results[Suggested schemes]
+    Index -->|Model unavailable| Results
+    Results --> Record[Open a scheme]
+    Browse[Categories and bookmarks] --> Record
+    Record --> Context[Question and selected record excerpts]
+    Context --> Answer[Patram answer with source excerpts]
+```
+
+1. **Resolve location.** [geo.js](geo.js) validates district and state pairs. An explicit state takes priority. A unique district can supply a missing state. Ambiguous matches return state choices.
+2. **Retrieve records.** [search.js](search.js) looks up matching terms in an inverted index. An exact normalized title or slug gets priority. Titles and tags carry more weight than descriptions. Less common terms contribute more. A state filter keeps central schemes and matching state schemes. Matching district mentions double the score.
+3. **Choose a suggestion.** [scheme-assistant.js](scheme-assistant.js) gives local Patram up to six records. It validates the returned option number and places that record first. Up to four more matches follow in index order. If the model fails or returns an invalid option, the site labels the results **Catalogue matches**.
+4. **Answer a question.** The assistant picks up to three excerpts from the open record and uses up to two earlier exchanges. Longer sections may be shortened. The interface shows the excerpts separately from the generated answer. A missing detail in an excerpt can still appear in the full record.
+
+### How the model fits on the laptop
+
+[patram_runtime.py](patram_runtime.py) reads the checkpoint's tokenizer, configuration and packed tensors directly. The local worker reads catalogue text. It leaves the vision and video components unloaded, so users describe their documents in words.
+
+The token embeddings and vocabulary output matrix stay in system RAM. CUDA runs the 32 decoder blocks. [patram_hqq.cu](patram_hqq.cu) unpacks 3-bit projections and combines unpacking with matrix-vector multiplication during token generation. If the custom kernels cannot load, the worker uses PyTorch operations.
+
+[local-patram.js](local-patram.js) keeps one worker alive. It processes one request at a time and queues up to three more. The combined prompt and generation budget is 1,280 tokens. Scheme answers reserve up to 112 tokens.
+
+## Configuration
+
+Use [.env.example](.env.example) as a template. After changing `.env`, stop the server and run `npm start` again. Keep tokens and keys out of source control.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3101` | Local HTTP port. The browser test scripts assume 3101. |
+| `PATRAM_BACKEND` | `auto` | Selects the local worker when its weight index exists. Set `remote` to use the image-based ranking endpoint. |
+| `PATRAM_PYTHON` | Python in `.venv` | Override the worker's interpreter path. |
+| `PATRAM_CPU` | Unset | Set to `1` to force CPU inference. |
+| `PATRAM_EAGER` | Unset | Set to `1` to bypass the custom CUDA kernels. |
+| `PATRAM_URL` | `http://127.0.0.1:8000/v1/chat/completions` | Full chat completions URL for remote ranking. |
+| `PATRAM_MODEL` | `bharatgenai/Patram1.5-7B` | Model ID accepted by the remote endpoint. |
+| `PATRAM_KEY` | Unset | Optional bearer token for that endpoint. |
+| `SARVAM_API_KEY` | Unset | Enables speech input and playback. |
+
+**Remote ranking.** The endpoint must accept image and text inputs. [search.js](search.js) sends the query, location context and a generated image of up to eight shortlisted records. It accepts up to five IDs from that list. The per-scheme question panel is local only. If the local worker fails after startup, the app falls back to catalogue results without switching to a remote service.
+
+**Voice.** With a Sarvam key, the microphone records up to 28 seconds. [speech.js](speech.js) sends the audio to [Saaras](https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe) for English translation. Review the transcript before searching. **Listen to benefits** sends the scheme name and benefits, up to 1,200 characters combined, to [Bulbul](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) for English playback.
+
+**Privacy.** Local questions and answers stay on the machine. The app keeps the current conversation in memory and bookmarks in browser storage. Voice requests and remote ranking send the inputs described above to their respective services. The server listens on `127.0.0.1` and has no user accounts. Keep it local unless you add access controls, rate limits and transport security.
+
+## Catalogue and geography
+
+| File | Role |
+| --- | --- |
+| [gov_scheme_data.csv](gov_scheme_data.csv) | Original snapshot of 3,400 rows. Includes the scheme name, slug, details, benefits, eligibility, application instructions, documents, level, categories and tags. |
+| [data/schemes.json](data/schemes.json) | All rows in source order. The empty column heading becomes `unnamed`. |
+| [data/graph.json](data/graph.json) | 3,397 nodes with indexes by term, category, level, tag, inferred region and district mention. Three duplicate rows point to existing nodes. |
+| [District directory](data/districts.08Dec2026.csv) | State and district names and codes from the [8 December 2026 mirror snapshot](https://github.com/ramSeraph/opendata/releases/download/lgd-latest/districts.08Dec2026.csv.7z) of the [Local Government Directory](https://lgdirectory.gov.in/). |
+
+**Location limits.** The scheme CSV has no dedicated state or district field. [build.js](build.js) infers coverage from scheme names, eligibility and descriptions. Locations mentioned in exclusions or office addresses can produce incorrect matches. A state filter excludes the 50 state records with unknown coverage. To broaden the search, clear the selectors and remove place names from the query.
+
+### Refresh the catalogue
+
+1. Keep the original CSV headers, including the blank column. For district updates, point [geo.js](geo.js) at the new file and check state names against [terms.js](terms.js).
+2. Stop the server and run the following commands. The build replaces both generated JSON files.
+
+```powershell
+npm run build
+npm test
+```
+
+3. Review changed counts, district mappings and sample IDs before updating test expectations. Restart with `npm start`.
+
+IDs are zero-based CSV row positions. Each distinct record uses its first occurrence. Reordering or deleting rows can change what a saved bookmark opens.
+
+## Local HTTP API
+
+[server.js](server.js) serves the browser app in [public/](public/) and the endpoints below. Send JSON for POST requests except `/stt`. The server limits request bodies to 4,000,000 bytes.
+
+| Endpoint | Request and response |
+| --- | --- |
+| `GET /info` | States, districts, category counts, record count and feature flags. |
+| `GET /patram` | Local worker status and busy flag. A ready worker includes the device and acceleration status. |
+| `POST /search` | Optional `q` (up to 600 characters), `region`, `district`, `category` and `offset`. Returns `items` and `total`, or `options` for an ambiguous location. Catalogue pages contain up to 12 results. |
+| `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. |
+| `POST /saved` | An `ids` array. Returns the corresponding catalogue records. The browser stores the bookmarks. |
+| `POST /stt` | Raw microphone audio with its media type. Returns English `text`. |
+| `POST /tts` | Scheme `id`. Returns base64-encoded `audio` for the scheme name and benefits. |
+
+Run this example in a second PowerShell window while the local model is ready. It uses the ID returned by the search.
+
+```powershell
+$base = 'http://127.0.0.1:3101'
+$body = @{ q = 'PM-KISAN' } | ConvertTo-Json
+$results = Invoke-RestMethod -Method Post -Uri "$base/search" -ContentType 'application/json' -Body $body
+$scheme = $results.items | Where-Object slug -eq 'pm-kisan' | Select-Object -First 1
+if ($null -eq $scheme) { throw 'PM-KISAN was not found in the results.' }
+
+$question = @{
+    id = $scheme.id
+    q = 'I have Aadhaar and a savings bank account. Which other document do I need?'
+} | ConvertTo-Json
+$reply = Invoke-RestMethod -Method Post -Uri "$base/ask" -ContentType 'application/json' -Body $question
+$reply.answer
+$reply.sources | Format-List title, text
+```
+
+## Evaluation
+
+The [saved local run](local-evaluation.json) used the 3-bit checkpoint on an NVIDIA GeForce RTX 4050 Laptop GPU with CUDA kernels enabled.
+
+| Measurement | Local text run |
+| --- | ---: |
+| Expected answers matched | 8 of 8 |
+| Median generation time | 2.47 s |
+| Idle GPU tensor allocation | 2,918 MiB |
+| Peak GPU tensor allocation | 3,235 MiB |
+| Peak GPU memory reserved by PyTorch | 3,488 MiB |
+
+The checks cover missing documents, benefit amounts, application channels, residence rules, application steps, scheme selection and an unspecified deadline. They match expected patterns in eight short answers. They cannot establish overall accuracy or guarantee eligibility. Timing excludes startup and browser overhead. GPU figures exclude system RAM and other processes.
+
+The [Colab comparison](Patram_Evaluation.html) tested 1-, 2-, 3- and 4-bit configurations using **rendered document images** on a Tesla T4. Its memory estimates and deployment advice apply to that image-based experiment. The later laptop run used **catalogue text** and kept the vocabulary tables in RAM.
+
+### Run the checks
+
+| Command | What it checks |
+| --- | --- |
+| `npm test` | Data coverage, district routing, aliases, candidate validation, source selection and mocked model and speech requests. |
+| `.\.venv\Scripts\python.exe test_patram_runtime.py` | CPU and, when available, CUDA projection math against a reference. |
+| `node patram-smoke.js` | With Chrome and the site running on port 3101, tests real PM-KISAN ranking, a document question, mobile layout and a fresh conversation from a category. |
+| `node preview.js` | With Chrome and the site running, exercises location filtering, bookmarks and pagination. Writes desktop and mobile screenshots. |
+| `.\.venv\Scripts\python.exe evaluate_local.py` | Runs the eight text checks and overwrites `local-evaluation.json`. Stop the site first so two workers do not compete for GPU memory. |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Startup reports a missing JSON file | Run `npm run build` from the project root with both CSV inputs present. |
+| No question panel | Check `GET /info` for `local: true`. Verify the checkpoint path and remove any `PATRAM_BACKEND=remote` override. Restart the server. |
+| Model stays offline | Inspect the server terminal for the Python error. Check `PATRAM_PYTHON`, the seven shards and the 3-bit group-64 layout. `GET /patram` reports local status only. |
+| GPU is idle or responses are slow | Check `device` and `accelerated` in `GET /patram`. The configured laptop loads PyTorch from `.cuda/` before `.venv/`. Check for CPU or eager overrides and rerun the runtime test. |
+| CUDA runs out of memory | Stop duplicate workers and GPU-heavy apps. For a slower CPU run, set `PATRAM_CPU=1` in `.env` and restart. |
+| Question fails or returns an incomplete answer | Ask one short question, then expand the source excerpts and check the full scheme. The worker has a token limit and a short queue. |
+| Voice is unavailable | Check the Sarvam key, restart the server and allow microphone access. The automated speech tests use mock responses. |
+
+## Credits
+
+The model is [Patram 1.5-7B](https://huggingface.co/bharatgenai/Patram1.5-7B) by BharatGen Technology Foundation. The local checkpoint retains its model license and notices. Scheme information comes from the supplied CSV. The app constructs [myScheme](https://www.myscheme.gov.in/) links from the catalogue slugs.
+

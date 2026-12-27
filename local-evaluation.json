@@ -1,0 +1,71 @@
+{
+  "device": "cuda",
+  "accelerated": true,
+  "layers": 32,
+  "model": "Patram 1.5 \u00b7 3-bit",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "idleMiB": 2918,
+  "input": "catalogue text",
+  "answers": [
+    {
+      "id": "documents",
+      "passed": true,
+      "expected": "Landholding papers",
+      "answer": "Landholding papers",
+      "seconds": 2.59
+    },
+    {
+      "id": "benefit",
+      "passed": true,
+      "expected": "6000 and 2000",
+      "answer": "Rs. 6000, Rs. 2000",
+      "seconds": 2.81
+    },
+    {
+      "id": "where",
+      "passed": true,
+      "expected": "Delhi e-District portal",
+      "answer": "You can apply online on the e-District portal (Delhi): https://edistrict.delhigovt.nic.in/",
+      "seconds": 5.77
+    },
+    {
+      "id": "eligibility",
+      "passed": true,
+      "expected": "No, minimum 5 years",
+      "answer": "No, 5 years.",
+      "seconds": 1.6
+    },
+    {
+      "id": "application",
+      "passed": true,
+      "expected": "Head of the educational institution",
+      "answer": "You should approach the Head of the Educational Institution.",
+      "seconds": 2.35
+    },
+    {
+      "id": "steps",
+      "passed": true,
+      "expected": "TEDA, Solar Rooftop",
+      "answer": "Open the official website of TEDA and click on the Solar Rooftop tab.",
+      "seconds": 3.75
+    },
+    {
+      "id": "routing",
+      "passed": true,
+      "expected": "285",
+      "answer": "285",
+      "seconds": 0.6
+    },
+    {
+      "id": "unknown",
+      "passed": true,
+      "expected": "NOT STATED",
+      "answer": "NOT STATED",
+      "seconds": 0.99
+    }
+  ],
+  "hits": 8,
+  "median_seconds": 2.4699999999999998,
+  "peak_allocated_mib": 3235,
+  "peak_reserved_mib": 3488
+}
