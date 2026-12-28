@@ -14,6 +14,9 @@ test("Exact scheme name and common PM-KISAN alias reach the same record", () => 
     "PM-KISAN",
     "PM Kisan",
     "PMKISAN",
+    "PM Kisan Yojana",
+    "PM Kisan scheme",
+    "How can I get income support from the PM Kisan Yojana?",
   ])
     assert.equal(shortlist(q)[0], 2426);
 });

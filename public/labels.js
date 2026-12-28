@@ -126,6 +126,10 @@ export const labels = {
     "Microphone unavailable. Check browser permissions.":
       "माइक्रोफ़ोन अनुपलब्ध है। ब्राउज़र अनुमतियाँ जाँचें।",
     "Ask about this scheme": "इस योजना के बारे में पूछें",
+    "Search this scheme": "इस योजना में खोजें",
+    "Patram chat is offline. Search the scheme record for relevant passages.":
+      "Patram चैट उपलब्ध नहीं है। योजना के विवरण में संबंधित जानकारी खोजें।",
+    "Searching the record…": "योजना में खोज रहे हैं…",
     "What documents do I need?": "मुझे किन दस्तावेज़ों की आवश्यकता है?",
     "Where can I apply?": "आवेदन कहाँ करें?",
     "Who is eligible?": "कौन पात्र है?",
@@ -281,6 +285,10 @@ export const labels = {
     "Microphone unavailable. Check browser permissions.":
       "मायक्रोफोन उपलब्ध नाही. ब्राउझर परवानग्या तपासा.",
     "Ask about this scheme": "या योजनेबद्दल विचारा",
+    "Search this scheme": "या योजनेत शोधा",
+    "Patram chat is offline. Search the scheme record for relevant passages.":
+      "Patram चॅट सध्या उपलब्ध नाही. योजनेच्या नोंदीत संबंधित माहिती शोधा.",
+    "Searching the record…": "योजनेच्या नोंदीत शोधत आहोत…",
     "What documents do I need?": "मला कोणती कागदपत्रे आवश्यक आहेत?",
     "Where can I apply?": "अर्ज कुठे करायचा?",
     "Who is eligible?": "या योजनेसाठी कोण पात्र आहे?",

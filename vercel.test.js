@@ -55,6 +55,15 @@ test("Vercel serves catalogue requests outside the project working directory", a
   assert.equal(result.response.items[0].id, 2426);
   const saved = await call("saved", { ids: [2426] });
   assert.equal(saved.response.items[0].id, 2426);
+  const excerpts = await call("ask", {
+    id: 2426,
+    q: "Which documents do I need?",
+    excerptsOnly: true,
+  });
+  assert.equal(excerpts.status, 200);
+  assert.equal(excerpts.response.backend, "catalogue");
+  assert.equal(excerpts.response.answer, undefined);
+  assert.match(excerpts.response.sources[0].text, /Landholding papers/);
   assert.equal((await call("search", {}, "https://other.example")).status, 403);
   assert.equal(
     (await call("ask", { id: 2426, q: "How to apply?" })).status,

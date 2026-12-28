@@ -20,6 +20,20 @@ for (const id of Object.keys(g.nodes).map(Number)) {
     titles.get(name).push(id);
   }
 }
+function namedSchemes(q) {
+  const name = normalized(q);
+  const lookup = (s) => titles.get(s.replaceAll(" ", ""));
+  const exact = lookup(name);
+  if (exact) return exact;
+  // Translated queries often add a generic suffix to an acronym or slug.
+  // Preserve any exact title containing that suffix before trying shorter forms.
+  if (!/ (?:scheme|yojana)$/.test(name)) return [];
+  const tail = name
+    .split(/\b(?:from|under|through|about|for) /)
+    .at(-1)
+    .replace(/^the /, "");
+  return lookup(tail) || lookup(tail.replace(/ (?:scheme|yojana)$/, "")) || [];
+}
 export function shortlist(q, region, category, district) {
   region ||= location(q);
   const nearby = new Set(g.local[region + "|" + district] || []);
@@ -41,7 +55,7 @@ export function shortlist(q, region, category, district) {
       score.set(id, (score.get(id) || 0) + boost * w);
     }
   }
-  for (const id of titles.get(normalized(q).replaceAll(" ", "")) || [])
+  for (const id of namedSchemes(q))
     if ((!allowed || allowed.has(id)) && (!branch || branch.has(id)))
       score.set(id, 1e5);
   if (!keys.size && (branch || region))

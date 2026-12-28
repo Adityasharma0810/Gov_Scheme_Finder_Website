@@ -660,16 +660,25 @@ const questions = [
   "Where can I apply?",
   "Who is eligible?",
 ];
+const excerptsOnly = !info.local && !info.chat;
 function assistantPanel() {
-  if (!info.local && !info.chat) return "";
   return (
     '<section class="assistant"><div class="ask-title">' +
     icon("messages-square") +
     "<strong>" +
-    html("Ask about this scheme") +
-    "</strong><span>Patram 1.5 · " +
-    esc(sourceLabel(info.backend)) +
+    html(excerptsOnly ? "Search this scheme" : "Ask about this scheme") +
+    "</strong><span>" +
+    (excerptsOnly
+      ? html("Catalogue only")
+      : "Patram 1.5 · " + esc(sourceLabel(info.backend))) +
     "</span></div>" +
+    (excerptsOnly
+      ? "<small>" +
+        html(
+          "Patram chat is offline. Search the scheme record for relevant passages.",
+        ) +
+        "</small>"
+      : "") +
     '<div class="conversation" role="log" aria-live="polite"></div>' +
     '<div class="prompts">' +
     questions.map((q) => "<button>" + html(q) + "</button>").join("") +
@@ -704,7 +713,9 @@ function attachAssistant(scheme) {
     "I have proof of income and address. What else do I need?",
   );
   input.ariaLabel = t("Question about this scheme");
-  submit.title = submit.ariaLabel = t("Ask Patram");
+  submit.title = submit.ariaLabel = t(
+    excerptsOnly ? "Search this scheme" : "Ask Patram",
+  );
   mic.title = mic.ariaLabel = t("Speak with Sarvam AI");
   attachMic(mic, input, notice, submit);
   const history = [];
@@ -745,7 +756,11 @@ function attachAssistant(scheme) {
       '<p class="question" dir="auto">' +
       esc(displayQuestion) +
       '</p><p class="reply">' +
-      html("Patram is checking the scheme record…") +
+      html(
+        excerptsOnly
+          ? "Searching the record…"
+          : "Patram is checking the scheme record…",
+      ) +
       "</p>";
     log.append(turn);
     scroll();
@@ -753,13 +768,16 @@ function attachAssistant(scheme) {
     try {
       const data = await api("ask", {
         id: scheme.id,
+        excerptsOnly,
         language: source,
         q,
         history: history.slice(-2),
       });
       if (!form.isConnected) return;
-      modelState("ready");
-      reply.textContent = data.answer;
+      const passage = data.backend === "catalogue";
+      if (!passage) modelState("ready");
+      const original = passage ? data.sources[0]?.text : data.answer;
+      reply.textContent = original || t("No information provided.");
       if (data.englishQuery) {
         const englishText = document.createElement("div");
         englishText.className = "translation";
@@ -768,8 +786,14 @@ function attachAssistant(scheme) {
           t("English translation") + " · " + data.englishQuery;
         turn.insertBefore(englishText, reply);
       }
-      if (locale !== english && info.voice) {
-        localText(data.answer)
+      if (passage && data.sources.length) {
+        const heading = document.createElement("strong");
+        heading.textContent =
+          t(data.sources[0].title) + " · " + t("Catalogue only");
+        turn.insertBefore(heading, reply);
+      }
+      if (locale !== english && info.voice && original) {
+        localText(original)
           .then((text) => {
             if (!reply.isConnected) return;
             reply.textContent = text;
@@ -777,8 +801,8 @@ function attachAssistant(scheme) {
             toggle.className = "original";
             toggle.textContent = t("Show original");
             toggle.onclick = () => {
-              const show = reply.textContent !== data.answer;
-              reply.textContent = show ? data.answer : text;
+              const show = reply.textContent !== original;
+              reply.textContent = show ? original : text;
               toggle.textContent = t(
                 show ? "Show translation" : "Show original",
               );
@@ -794,7 +818,7 @@ function attachAssistant(scheme) {
       }
       history.push({
         question: data.englishQuery || q,
-        answer: data.answer.slice(0, 2000),
+        answer: passage ? "" : original.slice(0, 2000),
       });
       const details = document.createElement("details");
       const summary = document.createElement("summary");
@@ -802,9 +826,7 @@ function attachAssistant(scheme) {
         t("Check source excerpts") +
         " · " +
         sourceLabel(data.backend) +
-        " · " +
-        data.seconds.toFixed(1) +
-        " s";
+        (passage ? "" : " · " + data.seconds.toFixed(1) + " s");
       details.append(summary);
       for (const source of data.sources) {
         const button = document.createElement("button");
@@ -819,11 +841,15 @@ function attachAssistant(scheme) {
       }
       turn.append(details);
     } catch (error) {
-      if (!translationError(error)) modelState("failed");
+      if (!excerptsOnly && !translationError(error)) modelState("failed");
       input.value = q;
       reply.textContent =
         translationError(error) ||
-        t("Patram could not answer. Check the full scheme record below.");
+        t(
+          excerptsOnly
+            ? "Search unavailable. Please try again."
+            : "Patram could not answer. Check the full scheme record below.",
+        );
     } finally {
       lock(false);
       scroll();

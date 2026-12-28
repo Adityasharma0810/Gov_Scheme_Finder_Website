@@ -164,7 +164,7 @@ Set `SARVAM_API_KEY` in the server environment and restart. The [language list](
 
 * The website includes English, Hindi and Marathi labels. Other language packs load on demand and stay in the browser tab. With a key, results, scheme sections and answers are translated into the website language. **Show original** restores the English version. Source excerpts stay in English for verification.
 * Both microphones record for up to 28 seconds. Review the English transcript before sending it. **Listen to benefits** sends the scheme name and benefits, up to 1,200 characters combined, to [Bulbul](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) for English playback.
-* With no key, use English for requests. The three built-in interfaces remain available. Scheme questions require a local or hosted Patram reader.
+* With no key, use English for requests. The three built-in interfaces remain available. Generated answers require a local or hosted Patram reader. If chat is unconfigured, **Search this scheme** shows matching catalogue passages for a typed or spoken query. This mode is labelled **Catalogue only**.
 * Auto-detection, non-English input, translated content and recordings use Sarvam. Select English for both the interface and input to avoid text translation requests. Do not enter identifiers or upload sensitive papers.
 
 **Privacy.** Local inference stays on the machine. Hosted inference sends the query, location or question, relevant excerpts and up to two previous exchanges to the configured model service. Bookmarks stay in browser storage. The local server listens on `127.0.0.1`. On Render it accepts the configured frontend over HTTPS. The demo has shared rate limits and no user accounts.
@@ -206,7 +206,7 @@ Both `/search` and `/ask` accept `language`, which defaults to `auto`. Pass `en-
 | `GET /healthz` | API process health, independent of the model. |
 | `GET /patram` | Local worker status or hosted backend configuration. Verify hosted inference with a real search and question. |
 | `POST /search` | Optional `q` (up to 600 characters), `region`, `district`, `category` and `offset`. Returns `items` and `total`, or `options` for an ambiguous location. Catalogue pages contain up to 12 results. |
-| `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. |
+| `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. If no reader is configured, `excerptsOnly: true` allows a catalogue response with sources and no generated answer. |
 | `POST /saved` | An `ids` array. Returns the corresponding catalogue records. The browser stores the bookmarks. |
 | `POST /stt` | Raw microphone audio with its media type. Returns English `text`. |
 | `POST /translate` | English `text` of up to 2,000 characters and a supported `target` code such as `mr-IN`. Returns translated `text`. |
@@ -276,7 +276,7 @@ The [Colab comparison](Patram_Evaluation.html) tested 1-, 2-, 3- and 4-bit confi
 | Symptom | What to check |
 | --- | --- |
 | Startup reports a missing JSON file | Run `npm run build` from the project root with both CSV inputs present. |
-| No question panel | Check `GET /info` for `local: true` or `chat: true`. Verify the checkpoint path or hosted backend settings. Restart the server. |
+| Only source passages appear | For generated answers, check `GET /info` for `local: true` or `chat: true`. Verify the checkpoint path or hosted backend settings. Restart the server. |
 | Model stays offline | For local use, inspect the Python error and check `PATRAM_PYTHON` and the seven shards. For hosted use, check the endpoint status, URL and token permissions. |
 | GPU is idle or responses are slow | Check `device` and `accelerated` in `GET /patram`. The configured laptop loads PyTorch from `.cuda/` before `.venv/`. Check for CPU or eager overrides and rerun the runtime test. |
 | CUDA runs out of memory | Stop duplicate workers and GPU-heavy apps. For a slower CPU run, set `PATRAM_CPU=1` in `.env` and restart. |

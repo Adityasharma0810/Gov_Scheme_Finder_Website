@@ -1,6 +1,6 @@
 import { chat, remoteGenerate } from "./patram-chat.mjs";
 import { status, useLocal } from "./local-patram.js";
-import { ask, rankLocal } from "./scheme-assistant.js";
+import { ask, evidence, rankLocal } from "./scheme-assistant.js";
 import { speech, translate, toEnglish } from "./speech.js";
 import { english, supported } from "./public/languages.js";
 import fs from "node:fs";
@@ -230,7 +230,15 @@ export async function handleRequest(req, res, vercel = false) {
         )
       )
         return send({}, 400);
-      if (!useLocal && !chat) return send({ error: "Model unavailable" }, 503);
+      if (!useLocal && !chat) {
+        if (payload.excerptsOnly !== true)
+          return send({ error: "Model unavailable" }, 503);
+        return send({
+          ...translation,
+          sources: evidence(rows[id], q.trim(), history),
+          backend: "catalogue",
+        });
+      }
       if (over("model", 20)) return send({}, 429);
       try {
         return send({
