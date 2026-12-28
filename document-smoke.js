@@ -75,6 +75,7 @@ try {
     ["/saved"],
   );
   await field.fill("Aadhaar Card and savings account");
+  assert.ok(await field.evaluate((el) => el.scrollHeight <= el.clientHeight));
   await reviewed.check();
   await send.click();
   await page.waitForSelector(".conversation summary");

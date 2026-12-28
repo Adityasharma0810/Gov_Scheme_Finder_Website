@@ -118,6 +118,10 @@ export function attachDocuments(form, input, t) {
     else check(entry);
   }
   function check(entry) {
+    // Keep wrapped text visible during review, especially beside a phone thumbnail.
+    entry.field.style.height = "auto";
+    entry.field.style.height =
+      Math.min(240, entry.field.scrollHeight + 2) + "px";
     const text = entry.field.value.trim();
     const issue = !text
       ? "Type the document name"
