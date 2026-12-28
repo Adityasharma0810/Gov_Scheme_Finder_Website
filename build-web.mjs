@@ -9,6 +9,7 @@ import {
 // Validate the catalogue before publishing, instead of failing on the first request.
 import { rows, g } from "./search.js";
 import { districts } from "./geo.js";
+import { ocrAssets } from "./ocr-assets.js";
 if (
   !rows.length ||
   !Object.keys(g.nodes).length ||
@@ -39,11 +40,14 @@ for (const name of [
   "style.css",
   "land.svg",
   "app.js",
+  "documents.js",
+  "document-rules.js",
   "languages.js",
   "locale.js",
   "labels.js",
 ])
   cpSync("public/" + name, "dist/" + name);
+for (const [url, file] of ocrAssets) cpSync(file, "dist" + url);
 const icons = "node_modules/lucide-static/icons";
 for (const file of readdirSync(icons)) {
   if (

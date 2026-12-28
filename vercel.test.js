@@ -64,6 +64,36 @@ test("Vercel serves catalogue requests outside the project working directory", a
   assert.equal(excerpts.response.backend, "catalogue");
   assert.equal(excerpts.response.answer, undefined);
   assert.match(excerpts.response.sources[0].text, /Landholding papers/);
+  const imageQuestion = { id: 2426, excerptsOnly: true, q: "Is this enough?" };
+  const reviewed = await call("ask", {
+    ...imageQuestion,
+    documents: ["Aadhaar Card"],
+  });
+  assert.equal(reviewed.response.sources[0].key, "documents");
+  assert.equal(reviewed.response.answer, undefined);
+  for (const documents of [
+    "wrong shape",
+    null,
+    [{}],
+    [42],
+    [" "],
+    ["x".repeat(161)],
+    ["one", "two", "three", "four"],
+    ["1234 5678 9012"],
+    ["५४३२१०"],
+    ["ABCDF1234A"],
+    ["me@example.org"],
+    ["data:image/png;base64,xyz"],
+  ]) {
+    assert.equal(
+      (await call("ask", { ...imageQuestion, documents })).status,
+      400,
+    );
+  }
+  assert.equal(
+    (await call("ask", { ...imageQuestion, documents: ["आधार कार्ड"] })).status,
+    422,
+  );
   assert.equal((await call("search", {}, "https://other.example")).status, 403);
   assert.equal(
     (await call("ask", { id: 2426, q: "How to apply?" })).status,

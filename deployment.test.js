@@ -20,6 +20,10 @@ test("Render accepts only the configured site and uses the HF handler for search
   const calls = [];
   const translationCalls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api.sarvam.ai/text-lid") {
+      assert.equal(JSON.parse(options.body).input, "आधार कार्ड");
+      return Response.json({ language_code: "hi-IN" });
+    }
     if (url === "https://api.sarvam.ai/translate") {
       assert.equal(options.headers["api-subscription-key"], "test-speech-key");
       const req = JSON.parse(options.body);
@@ -29,6 +33,7 @@ test("Render accepts only the configured site and uses the HF handler for search
           "पीएम किसान": "PM Kisan",
           "कोणती कागदपत्रे हवीत?": "What documents do I need?",
           "Landholding papers": "जमिनीची कागदपत्रे",
+          "आधार कार्ड": "Aadhaar Card",
         }[req.input],
       });
     }
@@ -139,6 +144,21 @@ test("Render accepts only the configured site and uses the HF handler for search
     422,
   );
   assert.equal(calls.length, 2);
+  const photo = await request("/ask", "POST", {
+    id: 2426,
+    q: "What else do I need?",
+    language: "en-IN",
+    documents: ["आधार कार्ड", "Savings Bank Account"],
+  });
+  assert.equal(photo.code, 200);
+  assert.match(
+    calls[2].inputs,
+    /I have: \["Aadhaar Card","Savings Bank Account"\]/,
+  );
+  assert.match(calls[2].inputs, /Name only the missing items/);
+  assert.doesNotMatch(calls[2].inputs, /आधार/);
+  assert.equal(photo.body.sources[0].key, "documents");
+  assert.equal(photo.body.documents, undefined);
 });
 
 test("Chat mode works with the authenticated local bridge", async (t) => {

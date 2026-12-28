@@ -537,7 +537,7 @@ button:disabled {
 }
 .ask-title,
 .prompts,
-#askForm {
+.ask-tools {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -569,10 +569,96 @@ button:disabled {
   box-shadow: none;
   padding: 10px 12px;
 }
-#askForm textarea {
+#askQuestion {
   font-size: 15px;
   line-height: 1.4;
   height: 49px;
+}
+.ask-tools {
+  border-top: 1px solid #e4efea;
+  padding-top: 8px;
+}
+#askForm #attachImages {
+  margin-inline-end: auto;
+  color: #086a5e;
+  background: transparent;
+  padding-inline: 3px;
+  font-size: 14px;
+  text-align: start;
+}
+#askForm #attachImages:hover {
+  text-decoration: underline;
+}
+#docReview {
+  padding: 3px 0 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #d2e8de;
+  font-size: 14px;
+}
+#docReview label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  cursor: pointer;
+  margin-top: 9px;
+}
+#docConfirmed {
+  accent-color: #08796a;
+  margin: 2px 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.doc-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  margin-top: 9px;
+}
+.doc-row img {
+  width: 100%;
+  height: 61px;
+  object-fit: contain;
+  background: #eef4f0;
+  border-radius: 6px;
+  font-size: 11px;
+}
+#askForm .doc-row textarea {
+  min-height: 61px;
+  height: 61px;
+  padding: 7px;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+  border: 1px solid #bed6ce;
+  border-radius: 7px;
+}
+.doc-row textarea:focus {
+  outline: 2px solid #08796a;
+}
+#askForm .doc-row button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 6px 10px;
+  color: #176959;
+  background: #f0f8f4;
+}
+#docStatus:not(:empty),
+.doc-row small:not(:empty) {
+  display: block;
+  color: #943f1a;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.doc-row small:empty {
+  display: none;
+}
+.image-count {
+  display: block;
+  font-size: 12px;
+  color: #d4f3eb;
+  margin-bottom: 3px;
 }
 #askForm button {
   background: #08796a;
@@ -679,7 +765,6 @@ select.input-language {
 #askForm #askMic {
   background: #e2f4ef;
   color: #006c60;
-  order: -1;
 }
 #askForm #askMic.active {
   background: #ffd5cc;
@@ -907,7 +992,7 @@ html[dir="rtl"] #district {
     flex-basis: 100%;
     margin-left: 27px;
   }
-  #askForm textarea {
+  #askQuestion {
     font-size: 16px;
     height: 70px;
   }

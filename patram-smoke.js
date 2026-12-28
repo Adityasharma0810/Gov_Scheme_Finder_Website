@@ -18,11 +18,11 @@ try {
   assert.equal(ranked.items[0].id, 2426);
   await page.locator("[data-open]").first().click();
   await page.fill(
-    "#askForm textarea",
+    "#askQuestion",
     "I have Aadhaar and a savings bank account. Which other document do I need? Name only the missing item.",
   );
   const first = page.waitForResponse("**/ask");
-  await page.click("#askForm button");
+  await page.click('#askForm button[type="submit"]');
   const data = await (await first).json();
   console.log(data.mode, data.seconds, data.answer, data.peakMiB);
   await page.waitForSelector(".conversation summary");

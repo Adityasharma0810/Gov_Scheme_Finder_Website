@@ -3,10 +3,16 @@ import { status, useLocal } from "./local-patram.js";
 import { ask, evidence, rankLocal } from "./scheme-assistant.js";
 import { speech, translate, toEnglish } from "./speech.js";
 import { english, supported } from "./public/languages.js";
+import {
+  hasIdentifier,
+  maxImages,
+  maxSnippet,
+} from "./public/document-rules.js";
 import fs from "node:fs";
 import { rows, g, shortlist, rerank } from "./search.js";
 import { states } from "./terms.js";
 import { route } from "./geo.js";
+import { ocrAssets } from "./ocr-assets.js";
 const key = process.env.SARVAM_API_KEY;
 const port = Number(process.env.PORT || 3101);
 const render = process.env.RENDER === "true";
@@ -101,12 +107,24 @@ export async function handleRequest(req, res, vercel = false) {
       });
     if (req.method === "GET") {
       if (vercel) return send({}, 404);
+      if (ocrAssets.has(path)) {
+        const file = ocrAssets.get(path);
+        if (!fs.existsSync(file)) return send({}, 404);
+        res.setHeader(
+          "Content-Type",
+          file.endsWith(".js") ? "text/javascript" : "application/gzip",
+        );
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return fs.createReadStream(file).pipe(res);
+      }
       const file =
         path === "/"
           ? "public/index.html"
           : [
                 "/style.css",
                 "/app.js",
+                "/documents.js",
+                "/document-rules.js",
                 "/land.svg",
                 "/languages.js",
                 "/locale.js",
@@ -179,6 +197,7 @@ export async function handleRequest(req, res, vercel = false) {
     const {
       id,
       history = [],
+      documents = [],
       q: original = "",
       language = "auto",
       region = "",
@@ -197,7 +216,21 @@ export async function handleRequest(req, res, vercel = false) {
         (language !== "auto" && !supported(language))
       )
         return send({}, 400);
-      if (path === "/ask" && (!Number.isInteger(id) || !g.nodes[id]))
+      if (
+        path === "/ask" &&
+        (!Number.isInteger(id) ||
+          !g.nodes[id] ||
+          !Array.isArray(documents) ||
+          documents.length > maxImages ||
+          documents.some(
+            (text) =>
+              typeof text !== "string" ||
+              !text.trim() ||
+              text.length > maxSnippet ||
+              hasIdentifier(text) ||
+              /^data:/i.test(text.trim()),
+          ))
+      )
         return send({}, 400);
       if (original.trim() && language !== english) {
         if (key && over("translation", 45))
@@ -230,19 +263,41 @@ export async function handleRequest(req, res, vercel = false) {
         )
       )
         return send({}, 400);
+      // Translate reviewed document text separately. The question can be in
+      // another language, or an already-transcribed English voice question.
+      const snippets = [];
+      for (const text of documents) {
+        let value = text.trim().replace(/\s+/gu, " ");
+        if (
+          /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(
+            value,
+          )
+        ) {
+          if (key && over("translation", 45))
+            return send({ error: "translation" }, 429);
+          try {
+            value = await toEnglish(value);
+          } catch {
+            return send({ error: "translation" }, 422);
+          }
+          if (value.length > maxSnippet || hasIdentifier(value))
+            return send({ error: "too_long" }, 422);
+        }
+        snippets.push(value);
+      }
       if (!useLocal && !chat) {
         if (payload.excerptsOnly !== true)
           return send({ error: "Model unavailable" }, 503);
         return send({
           ...translation,
-          sources: evidence(rows[id], q.trim(), history),
+          sources: evidence(rows[id], q.trim(), history, snippets),
           backend: "catalogue",
         });
       }
       if (over("model", 20)) return send({}, 429);
       try {
         return send({
-          ...(await ask(rows[id], q.trim(), history, infer)),
+          ...(await ask(rows[id], q.trim(), history, infer, snippets)),
           ...translation,
           mode: modelLabel,
           backend,

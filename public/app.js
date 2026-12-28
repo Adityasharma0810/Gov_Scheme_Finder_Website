@@ -1,4 +1,5 @@
 import { english } from "./languages.js";
+import { attachDocuments } from "./documents.js";
 import {
   t,
   locale,
@@ -109,7 +110,7 @@ async function modelState(outcome = "configured") {
     target.className = "failed";
   }
 }
-let lastRequest, redraw, cancelRecording;
+let lastRequest, redraw, cancelRecording, clearDocuments;
 function translationError(error) {
   if (error.message === "too_long")
     return t("Translation is too long. Shorten the question.");
@@ -206,6 +207,9 @@ $("#close").onclick = () => dialog.close();
 dialog.onclose = () => {
   audio?.pause();
   cancelRecording?.();
+  clearDocuments?.();
+  clearDocuments = null;
+  $("article").replaceChildren();
 };
 
 $("#how").onclick = () => {
@@ -683,12 +687,28 @@ function assistantPanel() {
     '<div class="prompts">' +
     questions.map((q) => "<button>" + html(q) + "</button>").join("") +
     "</div>" +
-    '<form id="askForm"><textarea dir="auto" maxlength="480" required></textarea>' +
-    '<button type="submit">' +
-    icon("send") +
+    '<form id="askForm"><div id="docReview" hidden><strong>' +
+    html("Review text from images") +
+    '</strong><div id="docList"></div><small>' +
+    html(
+      "Images stay on this device. Only the reviewed text goes with your question.",
+    ) +
+    (info.voice ? " " + html("Sarvam translates non-English text.") : "") +
+    '</small><label><input type="checkbox" id="docConfirmed">' +
+    html("I checked the text and removed personal details.") +
+    '</label></div><div id="docStatus" role="status"></div>' +
+    '<textarea id="askQuestion" dir="auto" maxlength="480" required></textarea>' +
+    '<div class="ask-tools"><input type="file" multiple hidden id="docPicker" accept="image/jpeg,image/png,image/webp">' +
+    '<button type="button" id="attachImages">' +
+    icon("paperclip") +
+    html("Attach images") +
     '</button><button type="button" id="askMic">' +
     icon("mic") +
-    "</button></form>" +
+    '</button><button type="submit">' +
+    icon("send") +
+    '</button></div><template id="docTemplate"><div class="doc-row"><img alt=""><div>' +
+    '<textarea dir="auto" autocomplete="off" spellcheck="false" rows="2"></textarea>' +
+    '<small role="status"></small></div><button type="button">×</button></div></template></form>' +
     '<div id="askNotice" role="status"></div><div class="ask-options"><small>' +
     html(
       info.voice
@@ -702,9 +722,9 @@ function assistantPanel() {
 function attachAssistant(scheme) {
   const form = $("#askForm");
   if (!form) return;
-  const input = form.querySelector("textarea"),
+  const input = $("#askQuestion"),
     log = $(".conversation"),
-    submit = form.querySelector("button");
+    submit = form.querySelector('button[type="submit"]');
   const mic = $("#askMic"),
     notice = $("#askNotice"),
     language = $("#askLanguage");
@@ -713,6 +733,11 @@ function attachAssistant(scheme) {
     "I have proof of income and address. What else do I need?",
   );
   input.ariaLabel = t("Question about this scheme");
+  const documents = attachDocuments(form, input, t);
+  clearDocuments = documents.clear;
+  $("#attachImages").title = t(
+    "Choose up to 3 JPG, PNG or WebP images, up to 8 MB each.",
+  );
   submit.title = submit.ariaLabel = t(
     excerptsOnly ? "Search this scheme" : "Ask Patram",
   );
@@ -735,6 +760,7 @@ function attachAssistant(scheme) {
   };
   function lock(on) {
     input.disabled = submit.disabled = mic.disabled = on;
+    documents.lock(on);
     examples.forEach((b) => (b.disabled = on));
   }
   function scroll() {
@@ -742,18 +768,31 @@ function attachAssistant(scheme) {
   }
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const q = input.value.trim();
-    if (!q || submit.disabled) return;
-    const source = input.dataset.english === q ? english : language.value;
+    if (submit.disabled) return;
+    const snippets = documents.read();
+    if (!snippets) return;
+    const draft = input.value.trim();
+    const q =
+      draft || (snippets.length ? "What documents am I still missing?" : "");
+    if (!q) return;
+    const source =
+      !draft || input.dataset.english === q ? english : language.value;
     const example = questions.indexOf(q);
     const displayQuestion =
-      example >= 0 && input.dataset.english === q ? t(q) : q;
+      !draft || (example >= 0 && input.dataset.english === q) ? t(q) : q;
     notice.textContent = "";
     lock(true);
     input.value = "";
     const turn = document.createElement("div");
     turn.innerHTML =
       '<p class="question" dir="auto">' +
+      (snippets.length
+        ? '<span class="image-count">' +
+          html("Reviewed images") +
+          " · " +
+          snippets.length +
+          "</span>"
+        : "") +
       esc(displayQuestion) +
       '</p><p class="reply">' +
       html(
@@ -771,9 +810,11 @@ function attachAssistant(scheme) {
         excerptsOnly,
         language: source,
         q,
+        ...(snippets.length ? { documents: snippets } : {}),
         history: history.slice(-2),
       });
       if (!form.isConnected) return;
+      documents.clear();
       const passage = data.backend === "catalogue";
       if (!passage) modelState("ready");
       const original = passage ? data.sources[0]?.text : data.answer;
@@ -842,7 +883,7 @@ function attachAssistant(scheme) {
       turn.append(details);
     } catch (error) {
       if (!excerptsOnly && !translationError(error)) modelState("failed");
-      input.value = q;
+      input.value = draft;
       reply.textContent =
         translationError(error) ||
         t(

@@ -134,6 +134,31 @@ export const labels = {
     "Where can I apply?": "आवेदन कहाँ करें?",
     "Who is eligible?": "कौन पात्र है?",
     "Question about this scheme": "इस योजना के बारे में प्रश्न",
+    "Attach images": "फ़ोटो जोड़ें",
+    "Choose up to 3 JPG, PNG or WebP images, up to 8 MB each.":
+      "अधिकतम 3 JPG, PNG या WebP फ़ोटो चुनें। हर फ़ोटो 8 MB तक हो सकती है।",
+    "Review text from images": "फ़ोटो से पढ़ा गया पाठ जाँचें",
+    "Images stay on this device. Only the reviewed text goes with your question.":
+      "फ़ोटो इसी डिवाइस पर रहती हैं। सवाल के साथ केवल जाँचा हुआ पाठ भेजा जाता है।",
+    "Sarvam translates non-English text.":
+      "अंग्रेज़ी के अलावा अन्य भाषाओं के पाठ का अनुवाद Sarvam करता है।",
+    "I checked the text and removed personal details.":
+      "मैंने पाठ जाँचकर निजी जानकारी हटा दी है।",
+    "What documents am I still missing?": "मुझे अभी और कौन से दस्तावेज़ चाहिए?",
+    "Reading on this device…": "इसी डिवाइस पर फ़ोटो पढ़ी जा रही है…",
+    "Document preview": "दस्तावेज़ की झलक",
+    "Text from image": "फ़ोटो का पाठ",
+    "Remove image": "फ़ोटो हटाएँ",
+    "Type the document name": "दस्तावेज़ का नाम लिखें",
+    "Could not read this image. Type the document name or remove it.":
+      "फ़ोटो पढ़ी नहीं जा सकी। दस्तावेज़ का नाम लिखें या फ़ोटो हटाएँ।",
+    "Remove ID numbers, phone numbers and email addresses.":
+      "पहचान संख्या, फ़ोन नंबर और ईमेल पते हटा दें।",
+    "Keep only the relevant text (160 characters per image).":
+      "सिर्फ़ ज़रूरी पाठ रखें (हर फ़ोटो के लिए 160 अक्षर)।",
+    "Review the text and tick the box before sending.":
+      "भेजने से पहले पाठ जाँचें और बॉक्स पर टिक करें।",
+    "Reviewed images": "जाँची गई फ़ोटो",
     "I have proof of income and address. What else do I need?":
       "मेरे पास आय और पते का प्रमाण है। मुझे और क्या चाहिए?",
     "Ask Patram": "Patram से पूछें",
@@ -293,6 +318,31 @@ export const labels = {
     "Where can I apply?": "अर्ज कुठे करायचा?",
     "Who is eligible?": "या योजनेसाठी कोण पात्र आहे?",
     "Question about this scheme": "या योजनेबद्दल प्रश्न",
+    "Attach images": "फोटो जोडा",
+    "Choose up to 3 JPG, PNG or WebP images, up to 8 MB each.":
+      "जास्तीत जास्त 3 JPG, PNG किंवा WebP फोटो निवडा. प्रत्येक फोटो 8 MB पर्यंत असावा.",
+    "Review text from images": "फोटोतून वाचलेला मजकूर तपासा",
+    "Images stay on this device. Only the reviewed text goes with your question.":
+      "फोटो याच उपकरणावर राहतात. प्रश्नासोबत फक्त तपासलेला मजकूर पाठवला जातो.",
+    "Sarvam translates non-English text.":
+      "इंग्रजी व्यतिरिक्त इतर भाषांतील मजकुराचे भाषांतर Sarvam करते.",
+    "I checked the text and removed personal details.":
+      "मी मजकूर तपासून वैयक्तिक माहिती काढली आहे.",
+    "What documents am I still missing?": "मला आणखी कोणती कागदपत्रे हवी आहेत?",
+    "Reading on this device…": "याच उपकरणावर फोटो वाचत आहे…",
+    "Document preview": "कागदपत्राची झलक",
+    "Text from image": "फोटोतील मजकूर",
+    "Remove image": "फोटो काढा",
+    "Type the document name": "कागदपत्राचे नाव लिहा",
+    "Could not read this image. Type the document name or remove it.":
+      "फोटो वाचता आला नाही. कागदपत्राचे नाव लिहा किंवा फोटो काढा.",
+    "Remove ID numbers, phone numbers and email addresses.":
+      "ओळख क्रमांक, फोन नंबर आणि ईमेल पत्ते काढा.",
+    "Keep only the relevant text (160 characters per image).":
+      "फक्त आवश्यक मजकूर ठेवा (प्रत्येक फोटोसाठी 160 अक्षरे).",
+    "Review the text and tick the box before sending.":
+      "पाठवण्यापूर्वी मजकूर तपासून चौकटीवर खूण करा.",
+    "Reviewed images": "तपासलेले फोटो",
     "I have proof of income and address. What else do I need?":
       "माझ्याकडे उत्पन्नाचा आणि पत्त्याचा पुरावा आहे. मला आणखी काय हवे आहे?",
     "Ask Patram": "Patramला विचारा",

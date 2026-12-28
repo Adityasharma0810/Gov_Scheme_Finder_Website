@@ -1,6 +1,6 @@
 # SchemeSetu
 
-SchemeSetu helps people find Indian government schemes and understand how to apply. Type or speak a request, choose a state and district, or browse by category. Open any scheme to ask **what documents are missing, where to apply, or which eligibility rule applies**. Each answer includes the catalogue excerpts that Patram used.
+SchemeSetu helps people find Indian government schemes and understand how to apply. Type or speak a request, choose a state and district, or browse by category. Open any scheme to ask **what documents are missing, where to apply, or which eligibility rule applies**. You can [attach document images](#attach-document-images), review the text and compare your paperwork with the scheme record. Each Patram answer includes the catalogue excerpts it used.
 
 Aditya Sharma quantised **Patram 1.5 7B to 3-bit HQQ** to run the text reader on a laptop with a 6 GB GPU. The decoder runs on the GPU and large vocabulary tables stay in system RAM. The header shows whether the reader is local, hosted on Hugging Face, connected to another API or unavailable.
 
@@ -8,9 +8,9 @@ The catalogue contains **3,397 distinct records** across **15 categories**. The 
 
 > SchemeSetu is an independent discovery tool. The catalogue is a snapshot. Confirm current rules, deadlines and application links with the issuing department before applying. Describe documents by name and leave out ID numbers, bank details and other personal information.
 
-[Quick start](#quick-start) · [Fresh installation](#fresh-installation) · [How search works](#how-search-works) · [Configuration](#configuration) · [Data](#catalogue-and-geography) · [API](#local-http-api) · [Evaluation](#evaluation) · [Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Document images](#attach-document-images) · [Fresh installation](#fresh-installation) · [How search works](#how-search-works) · [Configuration](#configuration) · [Data](#catalogue-and-geography) · [API](#local-http-api) · [Evaluation](#evaluation) · [Troubleshooting](#troubleshooting)
 
-For the hosted site, follow the [Vercel, Render and Hugging Face deployment guide](DEPLOY.md). You can use the same project folder for both local and hosted use.
+See [the project presentation](Presentation/SchemeSetu%20-%20Built%20for%20Bharat%20-%20Final.pptx) for the photo walkthrough, 3-bit model and evaluation. For the hosted site, follow the [Vercel, Render and Hugging Face deployment guide](DEPLOY.md). You can use the same project folder for both local and hosted use.
 
 ## Quick start
 
@@ -36,6 +36,21 @@ For example, choose Maharashtra and Pune, then type *मैं पुणे म�
 For a location-based search, try *I am a farmer in Pune and need help with irrigation*. The app resolves Pune to Maharashtra. For *Scholarship in Bilaspur*, it asks you to choose between Chhattisgarh and Himachal Pradesh.
 
 You can also open any scheme directly from a category or **Saved**. Each newly opened panel starts a fresh conversation. Bookmarks stay in the current browser profile.
+
+### Attach document images
+
+1. Open a scheme from search, a category or your bookmarks. In **Ask about this scheme**, choose **Attach images** or paste an image into the question box. You can select up to **three JPG, PNG or WebP images**, each up to **8 MiB**. Crop photos to the document title or checklist first.
+2. Wait for the browser to read the images. It uses [Tesseract.js](https://github.com/naptha/tesseract.js) with English, Hindi and Marathi language data. Clear printed text works best. Correct mistakes in each preview and keep only the relevant words, up to **160 characters per image**. Use **×** to remove an image.
+3. Remove names, addresses, phone numbers, ID numbers and bank details. Tick the review box. Editing a snippet requires another review. The app catches some likely identifiers, but it cannot find every personal detail.
+4. Type or speak a question and press **Send**. With a reviewed attachment and a blank question, the app asks *What documents am I still missing?* Expand **Check source excerpts** to verify the answer.
+
+**Example.** In a local PM-KISAN check, an image of a sample checklist contained *Aadhaar Card* and *Savings Bank Account*. After review, the 3-bit Patram reader compared those words with the record and answered *Landholding papers*. This feature helps check a list of requirements. It cannot confirm a document's authenticity or approve an application.
+
+**What leaves the device.** The browser reads each photo locally and does not send its pixels or filename. It sends the reviewed snippets with your question. Sarvam handles translation when needed, including text in Indian scripts. A configured hosted model receives the reviewed content. With local Patram and English input, the document comparison runs on your machine. The browser clears attachments after a successful reply or when you close the scheme. It does not save photos in bookmarks or include the attachment list in later turns. An answer may repeat some words from a snippet.
+
+**Catalogue mode.** When Patram chat is offline, **Search this scheme** accepts the same images and shows relevant source passages. You can compare the list yourself. Connect the local or hosted reader for a generated answer.
+
+**Upgrading an existing installation.** Run `npm ci` once after pulling the update, then restart with `npm start`. The first attachment loads the OCR worker and language files from the site. The static frontend includes them in `dist/ocr` after `npm run build:web`. No separate OCR service key is needed.
 
 ## Fresh installation
 
@@ -121,6 +136,9 @@ flowchart TD
     Results --> Record[Open a scheme]
     Browse[Categories and bookmarks] --> Record
     Ask[Spoken or typed follow-up] -->|Sarvam translation| Context
+    Photo[Attach document images] --> OCR[Browser reads the images]
+    OCR --> Review[Review text and remove personal details]
+    Review -->|Confirmed text| Context
     Record --> Context[Question and selected record excerpts]
     Context --> Answer[Patram answer with source excerpts]
 ```
@@ -132,7 +150,7 @@ flowchart TD
 
 ### How the model fits on the laptop
 
-[patram_runtime.py](patram_runtime.py) reads the checkpoint's tokenizer, configuration and packed tensors directly. The local worker reads catalogue text. It leaves the vision and video components unloaded, so users describe their documents in words.
+[patram_runtime.py](patram_runtime.py) reads the checkpoint's tokenizer, configuration and packed tensors directly. [The browser](public/documents.js) extracts text from attached images before submission. Patram reads the selected scheme excerpts and the reviewed text. The local worker leaves the vision and video components unloaded.
 
 The token embeddings and vocabulary output matrix stay in system RAM. CUDA runs the 32 decoder blocks. [patram_hqq.cu](patram_hqq.cu) unpacks 3-bit projections and combines unpacking with matrix-vector multiplication during token generation. If the custom kernels cannot load, the worker uses PyTorch operations.
 
@@ -206,7 +224,7 @@ Both `/search` and `/ask` accept `language`, which defaults to `auto`. Pass `en-
 | `GET /healthz` | API process health, independent of the model. |
 | `GET /patram` | Local worker status or hosted backend configuration. Verify hosted inference with a real search and question. |
 | `POST /search` | Optional `q` (up to 600 characters), `region`, `district`, `category` and `offset`. Returns `items` and `total`, or `options` for an ambiguous location. Catalogue pages contain up to 12 results. |
-| `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. If no reader is configured, `excerptsOnly: true` allows a catalogue response with sources and no generated answer. |
+| `POST /ask` | Scheme `id`, question `q` (up to 480 characters), optional `documents` (up to three reviewed text strings, 160 characters each) and optional `history` of up to two `{question, answer}` pairs. The client sends text only. Returns the answer, source excerpts and generation time. If no reader is configured, `excerptsOnly: true` allows a catalogue response with sources and no generated answer. |
 | `POST /saved` | An `ids` array. Returns the corresponding catalogue records. The browser stores the bookmarks. |
 | `POST /stt` | Raw microphone audio with its media type. Returns English `text`. |
 | `POST /translate` | English `text` of up to 2,000 characters and a supported `target` code such as `mr-IN`. Returns translated `text`. |
@@ -268,6 +286,7 @@ The [Colab comparison](Patram_Evaluation.html) tested 1-, 2-, 3- and 4-bit confi
 | `npm test` | Data coverage, district routing, aliases, candidate validation, source selection and mocked model and speech requests. |
 | `.\.venv\Scripts\python.exe test_patram_runtime.py` | CPU and, when available, CUDA projection math against a reference. |
 | `node patram-smoke.js` | With Chrome and the site running on port 3101, tests real PM-KISAN ranking, a document question, mobile layout and a fresh conversation from a category. |
+| `node document-smoke.js` | Starts a temporary local server and uses Chrome at phone width to test image recognition, review, removal, privacy checks, catalogue lookup and cleanup. Uses a sample image and requires no model or API key. |
 | `node preview.js` | With Chrome and the site running, exercises location filtering, bookmarks and pagination. Writes desktop and mobile screenshots. |
 | `.\.venv\Scripts\python.exe evaluate_local.py` | Runs the eight text checks and overwrites `local-evaluation.json`. Stop the site first so two workers do not compete for GPU memory. |
 
@@ -281,6 +300,7 @@ The [Colab comparison](Patram_Evaluation.html) tested 1-, 2-, 3- and 4-bit confi
 | GPU is idle or responses are slow | Check `device` and `accelerated` in `GET /patram`. The configured laptop loads PyTorch from `.cuda/` before `.venv/`. Check for CPU or eager overrides and rerun the runtime test. |
 | CUDA runs out of memory | Stop duplicate workers and GPU-heavy apps. For a slower CPU run, set `PATRAM_CPU=1` in `.env` and restart. |
 | Question fails or returns an incomplete answer | Ask one short question, then expand the source excerpts and check the full scheme. The worker has a token limit and a short queue. |
+| A photo produces unreadable text | Crop to a clear, upright heading. Enter the document name manually if needed. If translation is unavailable, edit the snippet into English. Check that `/ocr/` assets load from the frontend. |
 | Voice is unavailable | Check the Sarvam key, restart the server and allow microphone access. The automated speech tests use mock responses. |
 
 ## Credits
