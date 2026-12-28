@@ -6,7 +6,7 @@ Run commands from the folder containing `package.json`. The local site starts wi
 
 Import the repository root with framework **Other**. Use [vercel.json](vercel.json) for the build command and output directory. Leave `API_ORIGIN` unset to run the built-in API. The build validates the catalogue and district inputs. Vercel bundles `data/**` with [api/schemes.js](api/schemes.js), and routes the site's API requests to that function. The homepage and icons are static files.
 
-Open `/healthz` and `/info`, then search for **PM Kisan**. Catalogue search works without credentials. For a hosted model, complete steps 1 and 2 and add the three Patram settings on Vercel. Add `SARVAM_API_KEY` there for voice. Redeploy after updating environment variables. If using a separate Render API, put those secrets only on Render instead.
+Open `/healthz` and `/info`, then search for **PM Kisan**. Catalogue search works without credentials. For a hosted model, complete steps 1 and 2 and add the three Patram settings on Vercel. Add `SARVAM_API_KEY` there for speech and translation. Redeploy after updating environment variables. If using a separate Render API, put those secrets only on Render instead.
 
 ## 1. Prepare and upload your model
 
@@ -47,7 +47,7 @@ Before pushing, run `npm test` and `npm run build:web`. The project needs the th
 ## 4. Connect a separate Render API to Vercel
 
 1. In [Render](https://dashboard.render.com/), create a Blueprint from the repository using [render.yaml](render.yaml). For a manual [web service](https://render.com/docs/web-services), select Node 24, build with `npm ci --omit=dev`, start with `node server.js` and set the health path to `/healthz`. Leave Render's port and hostname variables in place.
-2. On Render, set the three Hugging Face values from step 2. Add `SARVAM_API_KEY` for voice. Copy the service's HTTPS origin. Visit `/healthz` to check that the web process is running. It does not test model inference.
+2. On Render, set the three Hugging Face values from step 2. Add `SARVAM_API_KEY` for speech and translation. Copy the service's HTTPS origin. Visit `/healthz` to check that the web process is running. It does not test model inference.
 3. [Import the same repository into Vercel](https://vercel.com/new) with framework **Other** and repository root. Set `API_ORIGIN` to the Render origin, for example `https://schemesetu-api.onrender.com`. Use your service's actual address. [vercel.json](vercel.json) builds the frontend with `node build-web.mjs` into `dist`. This public build needs no tokens. [Vercel build settings](https://vercel.com/docs/builds/configure-a-build)
 4. On Render set `FRONTEND_ORIGIN` to the stable Vercel production origin, such as `https://schemesetu.vercel.app`. Redeploy Render. The API permits one configured Vercel origin and its own Render origin. A preview link or custom domain requires a matching setting. Rebuild Vercel if the Render origin changes.
 
@@ -63,4 +63,8 @@ For a compatible authenticated chat-completions service, use `PATRAM_BACKEND=cha
 
 ## Usage and privacy
 
-The hosted demo limits each Render process to 120 POSTs, 20 model calls and 10 speech calls per minute across all users. Origin checks and shared counters do not authenticate users. Add access controls, individual quotas and spending alerts before broad public use. Hosted inference sends search text, location, scheme excerpts and relevant follow-up questions to the provider. Voice requests use Sarvam. Avoid personal identifiers.
+The hosted demo limits each Render process to 120 POSTs, 20 model calls, 45 translation requests and 10 speech calls per minute across all users. Origin checks and shared counters do not authenticate users. Add access controls, individual quotas and spending alerts before broad public use. Hosted inference sends search text, location, scheme excerpts and relevant follow-up questions to the provider. Sarvam receives recordings, requests in automatic or translated input mode and text for localized display. Avoid personal identifiers.
+
+### Verify multilingual search
+
+Keep `SARVAM_API_KEY` on the server that handles `/search`, `/ask`, `/translate`, `/stt` and `/tts`. Never put the key into the browser build. Check that `GET /info` shows `voice: true` and that the model badge shows the intended backend. Select Hindi from the website menu and refresh. Search for `पीएम किसान`, open the scheme and type `आणखी कोणती कागदपत्रे हवीत?` with Marathi selected for the question. Check the English translation and expand the original source excerpt. Test both microphone buttons over HTTPS. Scheme questions require a Patram backend.

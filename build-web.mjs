@@ -35,7 +35,14 @@ writeFileSync(
     '<meta name="api-origin" content="' + origin + '" /><meta charset="utf-8"',
   ),
 );
-for (const name of ["style.css", "land.svg", "app.js"])
+for (const name of [
+  "style.css",
+  "land.svg",
+  "app.js",
+  "languages.js",
+  "locale.js",
+  "labels.js",
+])
   cpSync("public/" + name, "dist/" + name);
 const icons = "node_modules/lucide-static/icons";
 for (const file of readdirSync(icons)) {

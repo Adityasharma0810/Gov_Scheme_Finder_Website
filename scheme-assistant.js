@@ -80,6 +80,36 @@ export function evidence(row, q, history) {
   }));
 }
 
+// A bare number is ambiguous in tables that mix rupees, lakhs and crores.
+// Restore a scale only when the user requested it and the same value has
+// that scale in the selected evidence. Never convert or infer an amount.
+export function preserveAmountUnit(answer, question, sources) {
+  if (sources[0]?.key !== "benefits") return answer;
+  const number = answer
+    .trim()
+    .match(/^(?:(?:₹|rs\.?|inr)\s*)?(\d+(?:\.\d+)?)\.?$/i);
+  if (!number) return answer;
+  const unit = (s) => (/^cr/i.test(s) ? "crore" : "lakh");
+  const requested = new Set(
+    Array.from(question.matchAll(/\b(crores?|lakhs?|lacs?|cr)\b/gi), (m) =>
+      unit(m[0]),
+    ),
+  );
+  if (requested.size !== 1) return answer;
+  const found = new Set();
+  for (const { text } of sources) {
+    for (const m of text.matchAll(
+      /(?<![\d.,])(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?)\b/gi,
+    )) {
+      if (Number(m[1]) === Number(number[1])) found.add(unit(m[2]));
+    }
+  }
+  const [scale] = requested;
+  return found.size === 1 && found.has(scale)
+    ? answer.trim().replace(/\.$/, "") + " " + scale
+    : answer;
+}
+
 export async function ask(row, q, history = [], infer = generate) {
   const sources = evidence(row, q, history);
   const context = sources.map((s) => s.title + ": " + s.text).join("\n");
@@ -126,6 +156,9 @@ export async function ask(row, q, history = [], infer = generate) {
   let instruction = "";
   if (/deadline|last date|closing date|due date/i.test(q))
     instruction = "If no deadline appears, answer NOT STATED.";
+  else if (focus === "benefits")
+    instruction =
+      "Quote only the value for the requested benefit from the document, including its unit. Do not add separate benefits or calculate a total.";
   else if (
     focus === "documents" &&
     /i have|already|else|missing|i hold/i.test(q)
@@ -155,7 +188,32 @@ export async function ask(row, q, history = [], infer = generate) {
   const links = result.answer.match(/(?:https?:\/\/|www\.)[^\s)]+/gi) || [];
   if (links.some((link) => !context.includes(link.replace(/[.,;]+$/, ""))))
     throw Error("Unverified link");
-  return { ...result, sources, mode: "Patram 1.5 · 3-bit" };
+  if (focus === "application") {
+    // The reader sometimes expands an acronym into an invented office name.
+    const expansions = result.answer.matchAll(
+      /\b[A-Z]{2,}\s*\(([A-Za-z]+(?:[ -][A-Za-z]+){1,12})\)/g,
+    );
+    const unsupported = [...expansions].some(
+      ([, name]) => !context.toLowerCase().includes(name.toLowerCase()),
+    );
+    const place = result.answer.match(
+      /\b(office|portal|website|cent(?:re|er))\b/i,
+    );
+    if (
+      unsupported ||
+      (place && !context.toLowerCase().includes(place[0].toLowerCase()))
+    ) {
+      return {
+        ...result,
+        answer:
+          "I could not verify that application location in the record. Check the application steps and confirm with the issuing department.",
+        sources,
+        mode: "Patram 1.5 · 3-bit",
+      };
+    }
+  }
+  const answer = preserveAmountUnit(result.answer, q, sources);
+  return { ...result, answer, sources, mode: "Patram 1.5 · 3-bit" };
 }
 
 export async function rankLocal(ids, q, rows, nodes, infer = generate) {

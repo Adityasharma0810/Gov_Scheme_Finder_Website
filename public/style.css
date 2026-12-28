@@ -629,6 +629,256 @@ button:disabled {
 article h3 {
   scroll-margin-top: 18px;
 }
+.language-picker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #066c5e;
+  border: 1px solid #c7dcd7;
+  border-radius: 24px;
+  padding: 9px 12px;
+}
+.language-picker select,
+select.input-language {
+  cursor: pointer;
+  width: auto;
+  max-width: 120px;
+  font-size: 14px;
+  padding: 0;
+}
+.bar select.input-language {
+  border-inline-start: 1px solid #dde5df;
+  padding-inline-start: 10px;
+  margin-inline-start: 5px;
+  color: #08695d;
+}
+#privacyLine {
+  color: #51665b;
+  font-size: 13px;
+  margin: -5px auto 12px;
+  max-width: 90%;
+}
+#translatedQuery:not(:empty),
+.translation {
+  color: #096455;
+  font-size: 15px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.ask-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+}
+.ask-options small {
+  margin: 0;
+  flex: 1;
+}
+#askForm #askMic {
+  background: #e2f4ef;
+  color: #006c60;
+  order: -1;
+}
+#askForm #askMic.active {
+  background: #ffd5cc;
+  color: #b12e16;
+}
+#askNotice:not(:empty),
+.language-notice {
+  margin: 8px 0;
+  color: #6e421b;
+  font-size: 14px;
+}
+.language-notice:empty {
+  display: none;
+}
+html:not([lang="en"]) h1,
+html:not([lang="en"]) h2,
+html:not([lang="en"]) .eyebrow {
+  letter-spacing: normal;
+}
+html:not([lang="en"]) .eyebrow {
+  font-size: 16px;
+}
+html:not([lang="en"]) #hero p {
+  max-width: 86%;
+  margin: auto;
+}
+#actions,
+#ideas,
+nav {
+  flex-wrap: wrap;
+}
+@media (min-width: 841px) {
+  .bar select {
+    min-width: 0;
+  }
+  .bar #mic,
+  .bar #submit {
+    flex-shrink: 0;
+  }
+  .bar #submit {
+    max-width: 31%;
+    height: auto;
+    min-height: 47px;
+    overflow-wrap: anywhere;
+  }
+}
+nav {
+  gap: 18px;
+  min-height: 78px;
+  height: auto;
+  padding: 12px 0;
+}
+.result,
+.category span,
+.category {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#hero h1 {
+  overflow-wrap: anywhere;
+}
+html:not([lang="en"]) body {
+  overflow-wrap: anywhere;
+}
+html:not([lang="en"]) #submit {
+  min-width: 0;
+  min-height: 47px;
+  height: auto;
+  padding-block: 7px;
+}
+html:not([lang="en"]) .heading {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  html:not([lang="en"]) h1 {
+    font-size: clamp(26px, 8vw, 36px);
+    line-height: 1.45;
+  }
+  html:not([lang="en"]) h2 {
+    font-size: 24px;
+  }
+  html:not([lang="en"]) #more {
+    max-width: 100%;
+    text-align: start;
+  }
+  html:not([lang="en"]) #submit {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+.original {
+  font-size: 13px;
+  color: #096455;
+  margin: 10px 0;
+}
+.question {
+  overflow-wrap: anywhere;
+}
+html[dir="rtl"] #district {
+  border: 0;
+}
+@media (max-width: 1000px) {
+  nav {
+    gap: 12px;
+  }
+  #modelState {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 840px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar select {
+    max-width: 29%;
+  }
+  .bar select.input-language {
+    max-width: 32%;
+  }
+  #submit {
+    flex: 1;
+  }
+  #mic {
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 620px) {
+  nav {
+    gap: 8px;
+  }
+  .language-picker {
+    padding: 7px 6px;
+    gap: 3px;
+  }
+  .language-picker i {
+    display: none;
+  }
+  .language-picker select {
+    max-width: 82px;
+    font-size: 13px;
+  }
+  #saved {
+    padding: 7px;
+    gap: 5px;
+    font-size: 0;
+  }
+  #saved b {
+    font-size: 12px;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    row-gap: 14px;
+    column-gap: 5px;
+  }
+  .bar > i {
+    display: none;
+  }
+  .bar select,
+  .bar select.input-language {
+    max-width: 100%;
+    width: 100%;
+    font-size: 13px;
+    margin: 0;
+    padding: 0 3px;
+  }
+  #district {
+    margin: 0;
+    padding-inline-start: 5px;
+  }
+  #submit {
+    grid-column: span 2;
+    padding: 0 7px;
+  }
+  #privacyLine {
+    background: #fff7e6df;
+    font-size: 12px;
+  }
+  .ask-options {
+    flex-wrap: wrap;
+  }
+  .ask-options small {
+    flex-basis: 100%;
+  }
+  #askForm {
+    gap: 3px;
+    padding: 7px;
+  }
+  #askForm button {
+    padding: 9px;
+  }
+  #askForm textarea {
+    min-width: 0;
+  }
+  #grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 840px) {
   nav {
     height: auto;

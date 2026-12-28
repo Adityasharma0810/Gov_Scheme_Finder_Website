@@ -1,6 +1,8 @@
 # SchemeSetu
 
-SchemeSetu helps people find Indian government schemes and understand how to apply. Describe a need in English, choose a state and district, or browse by category. Open a scheme to ask **what documents are missing, where to apply, or which eligibility rule applies**. Each answer includes the catalogue excerpts that Patram used.
+SchemeSetu helps people find Indian government schemes and understand how to apply. Type or speak a request, choose a state and district, or browse by category. Open any scheme to ask **what documents are missing, where to apply, or which eligibility rule applies**. Each answer includes the catalogue excerpts that Patram used.
+
+Aditya Sharma quantised **Patram 1.5 7B to 3-bit HQQ** to run the text reader on a laptop with a 6 GB GPU. The decoder runs on the GPU and large vocabulary tables stay in system RAM. The header shows whether the reader is local, hosted on Hugging Face, connected to another API or unavailable.
 
 The catalogue contains **3,397 distinct records** across **15 categories**. The location directory covers **790 districts** in **36 states and union territories**.
 
@@ -21,6 +23,10 @@ npm start
 Open [SchemeSetu](http://127.0.0.1:3101). Keep the terminal open. The Node server starts the local Python worker when it finds the checkpoint. [Model status](http://127.0.0.1:3101/patram) changes from `starting` to `ready`. On the configured RTX 4050, expect `device: "cuda"` and `accelerated: true`. Press **Ctrl+C** in the terminal to stop the server and release the model.
 
 ### Try a search and a follow-up
+
+Use the language menu at the top of the page to change the website. The browser remembers your choice. The input selectors beside the search and chat boxes work independently. With Sarvam enabled you can leave them on **Auto-detect** or choose a specific language.
+
+For example, choose Maharashtra and Pune, then type *मैं पुणे में किसान हूँ। पीएम किसान योजना से आय सहायता कैसे मिल सकती है?* Open PM-KISAN and ask in Marathi, *माझ्याकडे आधार कार्ड आणि बचत बँक खाते आहे. मला आणखी काय हवे आहे?* The answer should identify landholding papers. Compare the English translation with your question, then open the source to check the answer. You can also try this in English.
 
 1. Search for **PM-KISAN** and open **Pradhan Mantri Kisan Samman Nidhi** with **View scheme**.
 2. Under **Ask about this scheme**, enter *I have Aadhaar and a savings bank account. Which other listed document do I need?* The supplied record lists **landholding papers**.
@@ -107,11 +113,14 @@ The earlier [Colab notebook](Patram_Colab.ipynb) is retained for reference. Use 
 ```mermaid
 flowchart TD
     Voice[Microphone] -->|Sarvam translation| Query[English query]
+    Typed[Typed request] -->|Sarvam translation| Query
+    English[English text] --> Query
     Query --> Route[Resolve state and district]
     Route --> Model[Local Patram 1.5]
     Model -->|Select one| Results[Suggested schemes]
     Results --> Record[Open a scheme]
     Browse[Categories and bookmarks] --> Record
+    Ask[Spoken or typed follow-up] -->|Sarvam translation| Context
     Record --> Context[Question and selected record excerpts]
     Context --> Answer[Patram answer with source excerpts]
 ```
@@ -145,11 +154,18 @@ Use [.env.example](.env.example) as a template. After changing `.env`, stop the 
 | `PATRAM_KEY` | Unset | Server-side bearer token required for `hf` and `chat`. |
 | `FRONTEND_ORIGIN` | Unset | On Render, the exact Vercel production origin allowed to call the API. |
 | `API_ORIGIN` | Unset | Vercel uses its bundled API by default. Set this at build time to use a separate Render service. |
-| `SARVAM_API_KEY` | Unset | Enables speech input and playback. |
+| `SARVAM_API_KEY` | Unset | Server key for translating typed requests, website content, answers and speech. Also enables English benefits playback. |
 
 **Hosted Patram.** Both `hf` and `chat` support ranking and questions about a selected scheme. They send text prompts containing the shortlisted records or selected excerpts. The older `remote` mode accepts an image of up to eight records and supports ranking alone. If a model request fails, search falls back to the catalogue.
 
-**Voice.** With a Sarvam key, the microphone records up to 28 seconds. [speech.js](speech.js) sends the audio to [Saaras](https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe) for English translation. Review the transcript before searching. **Listen to benefits** sends the scheme name and benefits, up to 1,200 characters combined, to [Bulbul](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) for English playback.
+### Languages and speech
+
+Set `SARVAM_API_KEY` in the server environment and restart. The [language list](public/languages.js) offers English and 22 Indian languages for [Sarvam text translation](https://docs.sarvam.ai/api-reference/text/translate-text). [Automatic detection](https://docs.sarvam.ai/api-reference/text/identify-language) covers fewer languages. Choose the input language manually for short or transliterated queries, or if the English translation is wrong. Speech coverage depends on [Saaras](https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe).
+
+* The website includes English, Hindi and Marathi labels. Other language packs load on demand and stay in the browser tab. With a key, results, scheme sections and answers are translated into the website language. **Show original** restores the English version. Source excerpts stay in English for verification.
+* Both microphones record for up to 28 seconds. Review the English transcript before sending it. **Listen to benefits** sends the scheme name and benefits, up to 1,200 characters combined, to [Bulbul](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) for English playback.
+* With no key, use English for requests. The three built-in interfaces remain available. Scheme questions require a local or hosted Patram reader.
+* Auto-detection, non-English input, translated content and recordings use Sarvam. Select English for both the interface and input to avoid text translation requests. Do not enter identifiers or upload sensitive papers.
 
 **Privacy.** Local inference stays on the machine. Hosted inference sends the query, location or question, relevant excerpts and up to two previous exchanges to the configured model service. Bookmarks stay in browser storage. The local server listens on `127.0.0.1`. On Render it accepts the configured frontend over HTTPS. The demo has shared rate limits and no user accounts.
 
@@ -182,6 +198,8 @@ IDs are zero-based CSV row positions. Each distinct record uses its first occurr
 
 [server.js](server.js) serves the browser app in [public/](public/) and the endpoints below. Send JSON for POST requests except `/stt`. The server limits request bodies to 4,000,000 bytes.
 
+Both `/search` and `/ask` accept `language`, which defaults to `auto`. Pass `en-IN` for an English transcript or a supported code such as `hi-IN` for explicit translation. If the text changes, the response includes `englishQuery`. Store that question and the original English answer in the next request's history. A translation failure returns a message to retry with a language choice. The server rejects an overlong translation instead of truncating it.
+
 | Endpoint | Request and response |
 | --- | --- |
 | `GET /info` | States, districts, category counts, record count and feature flags. |
@@ -191,6 +209,7 @@ IDs are zero-based CSV row positions. Each distinct record uses its first occurr
 | `POST /ask` | Scheme `id`, question `q` (up to 480 characters) and optional `history` of up to two `{question, answer}` pairs. Returns the answer, source excerpts and generation time. |
 | `POST /saved` | An `ids` array. Returns the corresponding catalogue records. The browser stores the bookmarks. |
 | `POST /stt` | Raw microphone audio with its media type. Returns English `text`. |
+| `POST /translate` | English `text` of up to 2,000 characters and a supported `target` code such as `mr-IN`. Returns translated `text`. |
 | `POST /tts` | Scheme `id`. Returns base64-encoded `audio` for the scheme name and benefits. |
 
 Run this example in a second PowerShell window while the local model is ready. It uses the ID returned by the search.
@@ -212,6 +231,21 @@ $reply.sources | Format-List title, text
 ```
 
 ## Evaluation
+
+### 30 scheme briefs
+
+**SchemeSetu passed 30/30 checks** on the selected text PDFs. After revising the benefits prompt, Patram matched 29 expected facts directly. The app's unit check applied to the saved answers restored “crore” to the bare value “2.00” on page 12. The question specified the scale and the source confirmed the amount. The [per-question evidence](evaluation/scheme-checks.json) includes the original and displayed answers, scoring patterns and timings.
+
+| Field | Patram output | SchemeSetu answer |
+| --- | ---: | ---: |
+| Required documents | 10/10 | 10/10 |
+| Benefits | 9/10 | 10/10 |
+| Application steps | 10/10 | 10/10 |
+| Total | 29/30 | 30/30 |
+
+This regression check reuses the same 30 questions. It measures whether each answer contains the expected fact. It excludes ranking, translations, scanned pages and eligibility decisions. On an RTX 4050 Laptop GPU with 6 GB VRAM and 24 GB system RAM, the warmed 3-bit reader processed the 30 briefs in 123.03 seconds at batch size one. Throughput was 14.63 pages per minute, median response 3.51 seconds, p95 response 8.52 seconds and peak GPU tensor allocation 3,440 MiB. Timings include PDF text extraction and model generation. They exclude startup, network calls and the later answer formatting check.
+
+### Separate eight-question checks
 
 The [saved local run](local-evaluation.json) used the 3-bit checkpoint on an NVIDIA GeForce RTX 4050 Laptop GPU with CUDA kernels enabled.
 

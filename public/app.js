@@ -1,3 +1,12 @@
+import { english } from "./languages.js";
+import {
+  t,
+  locale,
+  initLocale,
+  inputOptions,
+  localText,
+  localizeResults,
+} from "./locale.js";
 const $ = (s) => document.querySelector(s),
   grid = $("#grid"),
   msg = $("#message"),
@@ -12,6 +21,7 @@ const esc = (s) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+const html = (key) => esc(t(key));
 const icon = (name) => '<i data-i="' + name + '"></i>';
 function icons() {
   document
@@ -32,7 +42,10 @@ async function api(path, data) {
         }
       : {},
   );
-  if (!response.ok) throw Error();
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw Error(error || "request failed");
+  }
   return response.json();
 }
 const loading = setTimeout(() => {
@@ -47,14 +60,14 @@ const info = await api("info")
   })
   .finally(() => clearTimeout(loading));
 function sourceLabel(backend) {
-  return (
+  return t(
     {
       local: "Local",
       hf: "Hugging Face API",
       chat: "Remote API",
       remote: "Remote API",
       catalogue: "Catalogue only",
-    }[backend] || "Unknown source"
+    }[backend] || "Unknown source",
   );
 }
 let refreshModel;
@@ -70,7 +83,7 @@ async function modelState(outcome = "configured") {
   target.className = outcome;
   target.textContent =
     outcome === "failed"
-      ? source + " · Last request failed"
+      ? source + " · " + t("Last request failed")
       : "Patram 1.5 · " + source;
   target.title = outcome === "configured" ? "Configured model source" : "";
   if (!info.local) return;
@@ -79,7 +92,9 @@ async function modelState(outcome = "configured") {
     const data = await api("patram");
     target.className = data.status;
     target.textContent =
-      "Patram 1.5 · Local " +
+      "Patram 1.5 · " +
+      t("Local") +
+      " " +
       (data.status === "ready"
         ? data.device === "cuda"
           ? "GPU + RAM"
@@ -94,8 +109,15 @@ async function modelState(outcome = "configured") {
     target.className = "failed";
   }
 }
-modelState();
-let lastRequest;
+let lastRequest, redraw, cancelRecording;
+function translationError(error) {
+  if (error.message === "too_long")
+    return t("Translation is too long. Shorten the question.");
+  if (error.message === "translation")
+    return t(
+      "Could not translate. Choose the input language or enter English.",
+    );
+}
 let saved = new Set(JSON.parse(localStorage.schemes || "[]")),
   audio,
   recorder,
@@ -107,8 +129,8 @@ function update() {
     const on = saved.has(+b.dataset.save);
     b.innerHTML =
       icon(on ? "bookmark-check" : "bookmark") +
-      (b.closest("article") ? (on ? "Saved" : "Save") : "");
-    b.title = on ? "Remove from saved" : "Save scheme";
+      (b.closest("article") ? html(on ? "Saved" : "Save") : "");
+    b.title = t(on ? "Remove from saved" : "Save scheme");
     b.setAttribute("aria-label", b.title);
   });
   icons();
@@ -138,13 +160,15 @@ const cats = [
   [14, "Sanitation", "droplets"],
 ];
 function browse(all = false) {
+  redraw = () => browse(all);
+  $("#translatedQuery").textContent = "";
   seq++;
   msg.textContent = "";
   status.textContent = "";
   grid.className = "";
-  $("h2").textContent = "Browse by category";
+  $("h2").textContent = t("Browse by category");
   more.innerHTML =
-    (all ? "Show fewer" : "View all categories") +
+    html(all ? "Show fewer" : "View all categories") +
     icon(all ? "arrow-up" : "arrow-right");
   more.onclick = () => browse(!all);
   grid.innerHTML = cats
@@ -160,10 +184,12 @@ function browse(all = false) {
         '">' +
         icon(symbol) +
         "<span>" +
-        title +
+        html(title) +
         "<small>" +
         info.categories[index][1] +
-        " schemes</small></span>" +
+        " " +
+        html("schemes") +
+        "</small></span>" +
         icon("chevron-right") +
         "</button>",
     )
@@ -177,23 +203,107 @@ function popup(html) {
   dialog.scrollTop = 0;
 }
 $("#close").onclick = () => dialog.close();
-dialog.onclose = () => audio?.pause();
-$("#how").onclick = () =>
+dialog.onclose = () => {
+  audio?.pause();
+  cancelRecording?.();
+};
+
+$("#how").onclick = () => {
+  const lines = [
+    [
+      "How it works",
+      "Describe your work, studies or goal. Choose a state and district to narrow your search.",
+    ],
+    [
+      "How we match",
+      "Location matches come from the scheme text. We prioritise district mentions alongside state and central schemes. Check eligibility before applying.",
+    ],
+    [
+      "Voice and privacy",
+      "Sarvam AI receives recordings and text for translation. Select English as your input language to skip text detection. Saved schemes stay in this browser.",
+    ],
+  ];
   popup(
-    "<h2>How it works</h2><p>Describe your work, studies or goal in English. Select a state and district to narrow your search. Avoid sharing personal identifiers.</p><h3>How we match</h3><p>Search covers " +
-      info.count.toLocaleString("en-IN") +
-      " distinct schemes. State and district mentions are inferred from the text. District matches get priority alongside state and central schemes. Check the full eligibility rules before applying.</p><h3>Voice and privacy</h3><p>When enabled, Patram compares shortlisted schemes. Check its answers against the source text. " +
+    lines
+      .map(([heading, desc], i) => {
+        const tag = i ? "h3" : "h2";
+        return (
+          "<" +
+          tag +
+          ">" +
+          html(heading) +
+          "</" +
+          tag +
+          "><p>" +
+          (i === 1
+            ? info.count.toLocaleString("en-IN") + " " + html("schemes") + ". "
+            : "") +
+          html(desc) +
+          "</p>"
+        );
+      })
+      .join("") +
+      "<p>" +
+      html(
+        "When available, Patram compares schemes and answers questions using catalogue text. Check the source before applying.",
+      ) +
+      "</p>" +
       (info.chat || info.backend === "remote"
-        ? "Search text, location, questions, recent conversation and scheme excerpts may be sent to a remote Patram server. "
-        : "") +
-      "When voice is enabled, Sarvam AI receives your recording or the requested benefits text. Saved schemes stay in this browser.</p>",
+        ? "<p>" +
+          html(
+            "Hosted models receive search text, location, questions, recent conversation and scheme excerpts.",
+          ) +
+          "</p>"
+        : ""),
   );
+};
 function label(r) {
   return r.level === "Central"
-    ? "Central"
+    ? html("Central")
     : r.region === "Unspecified"
-      ? "State unspecified"
-      : esc(r.region) + " · inferred";
+      ? html("State unspecified")
+      : esc(r.region) + " · " + html("inferred");
+}
+function translateSections() {
+  if (locale === english || !info.voice) return;
+  const toggle = document.createElement("button");
+  toggle.className = "original";
+  const title = $("article h2");
+  title.after(toggle);
+  const target = locale;
+  let original = false;
+  const nodes = [
+    title,
+    ...document.querySelectorAll("article h3[id^=section-] + p"),
+  ];
+  const values = nodes.map((node) => ({ node, source: node.textContent }));
+  function display() {
+    toggle.textContent = t(original ? "Show translation" : "Show original");
+    for (const item of values)
+      item.node.textContent = original
+        ? item.source
+        : item.local || item.source;
+  }
+  toggle.onclick = () => {
+    original = !original;
+    display();
+  };
+  display();
+  (async () => {
+    for (const item of values) {
+      if (!toggle.isConnected || !dialog.open || target !== locale) break;
+      try {
+        item.local = await localText(item.source, target);
+        if (toggle.isConnected) display();
+      } catch {
+        if (toggle.isConnected)
+          $("#notice").textContent = t(
+            "Translation unavailable. Showing the original.",
+          );
+        break;
+      }
+    }
+  })();
 }
 function detail(r) {
   popup(
@@ -205,9 +315,12 @@ function detail(r) {
       r.id +
       '"></button><button id="listen">' +
       icon("volume-2") +
-      'Listen to benefits</button><a target="_blank" rel="noopener" href="https://www.myscheme.gov.in/schemes/' +
+      html("Listen to benefits") +
+      '</button><a target="_blank" rel="noopener" href="https://www.myscheme.gov.in/schemes/' +
       encodeURIComponent(r.slug) +
-      '">Check on myScheme ↗</a></div><p id="notice" role="status"></p>' +
+      '">' +
+      html("Check on myScheme") +
+      ' ↗</a></div><p id="notice" role="status"></p>' +
       assistantPanel() +
       Object.entries({
         benefits: "Benefits",
@@ -221,144 +334,192 @@ function detail(r) {
             '<h3 id="section-' +
             k +
             '">' +
-            v +
+            html(v) +
             "</h3><p>" +
-            esc(r[k] || "No information provided.") +
+            esc(r[k] || t("No information provided.")) +
             "</p>",
         )
         .join(""),
   );
   update();
   attachAssistant(r);
+  translateSections();
   const listen = $("#listen"),
     note = $("#notice");
   listen.onclick = async () => {
     if (!info.voice) {
-      note.textContent =
-        "Audio playback is unavailable. Read the benefits below.";
+      note.textContent = t(
+        "Audio playback is unavailable. Read the benefits below.",
+      );
       return;
     }
     if (audio && !audio.paused) {
       audio.pause();
-      listen.textContent = "Listen to benefits";
+      listen.textContent = t("Listen to benefits");
       return;
     }
     try {
       listen.disabled = true;
-      listen.textContent = "Preparing audio…";
+      listen.textContent = t("Preparing audio…");
       const data = await api("tts", { id: r.id });
       if (!listen.isConnected || !dialog.open) return;
       audio = new Audio("data:audio/wav;base64," + data.audio);
       await audio.play();
-      listen.textContent = "Stop audio";
-      audio.onended = () => (listen.textContent = "Listen to benefits");
+      listen.textContent = t("Stop audio");
+      audio.onended = () => (listen.textContent = t("Listen to benefits"));
     } catch {
-      note.textContent = "Could not play audio.";
-      listen.textContent = "Retry";
+      note.textContent = t("Could not play audio.");
+      listen.textContent = t("Retry");
     } finally {
       listen.disabled = false;
     }
   };
 }
+
 async function search(category = "", bookmarks = false, offset = 0) {
   const n = ++seq,
     q = category ? "" : query.value.trim();
   if (!offset)
     lastRequest = {
       q,
+      language:
+        query.dataset.english === q ? english : $("#inputLanguage").value,
       category,
       region: state.value,
       district: district.value,
     };
   status.textContent = "";
+  $("#translatedQuery").textContent = "";
+  redraw = null;
   grid.className = "results";
   grid.innerHTML = "";
-  msg.textContent =
+  msg.textContent = t(
     !bookmarks && !category && q && (info.local || info.chat)
       ? "Patram is comparing schemes for you…"
-      : "Finding schemes…";
-  $("h2").textContent = bookmarks
-    ? "Saved schemes"
-    : category || "Suggested schemes";
-  more.innerHTML = "Categories" + icon("arrow-left");
-  more.onclick = () => browse();
-  icons();
+      : "Finding schemes…",
+  );
+  function heading() {
+    $("h2").textContent = bookmarks
+      ? t("Saved schemes")
+      : t(
+          cats.find(([i]) => info.categories[i][0] === category)?.[1] ||
+            category ||
+            "Suggested schemes",
+        );
+    more.innerHTML = html("Categories") + icon("arrow-left");
+    more.onclick = () => browse();
+    icons();
+  }
+  heading();
   $("#content").scrollIntoView({ behavior: "smooth" });
   try {
     const data = await (bookmarks
       ? api("saved", { ids: [...saved] })
       : api("search", { ...lastRequest, offset }));
     if (n !== seq) return;
-    if (data.options) {
-      msg.textContent =
-        "Select a state above to narrow your search — " +
-        data.options.join(" or ");
-      return;
-    }
-    const ranked = data.backend && data.backend !== "catalogue";
-    if (ranked || data.fallback) modelState(ranked ? "ready" : "failed");
-    msg.textContent = bookmarks
-      ? "Saved on this device"
-      : [
-          ranked ? data.mode + " · " + sourceLabel(data.backend) : data.mode,
-          data.district,
-          data.region,
-          "Check eligibility before applying.",
-        ]
-          .filter(Boolean)
-          .join(" · ");
-    if (!bookmarks && !category && !ranked)
-      $("h2").textContent = "Catalogue matches";
-    if (!data.items.length)
-      msg.textContent = bookmarks
-        ? "Use the bookmark on a scheme to save it."
-        : "No matching schemes found. Try different English keywords or broaden your location.";
-    grid.innerHTML = data.items
-      .map(
-        (r, i) =>
-          '<div class="result"><button data-save="' +
-          r.id +
-          '"></button><small>' +
-          (ranked && i === 0
-            ? '<strong class="topPick">Patram’s pick</strong> '
-            : "") +
-          label(r) +
-          "</small><h3>" +
-          esc(r.scheme_name) +
-          "</h3><p>" +
-          esc(r.benefits || r.details) +
-          '</p><button data-open="' +
-          i +
-          '">View scheme ' +
-          icon("arrow-right") +
-          "</button></div>",
-      )
-      .join("");
-    if (data.total > 12) {
-      const pag = document.createElement("div");
-      pag.className = "pages";
-      for (const [label, target] of [
-        ["← Previous", offset - 12],
-        [
-          offset + 1 + "–" + (offset + data.items.length) + " of " + data.total,
-          null,
-        ],
-        ["Next →", offset + 12],
-      ]) {
-        const b = document.createElement(target === null ? "span" : "button");
-        b.textContent = label;
-        b.disabled = target < 0 || target >= data.total;
-        if (target !== null) b.onclick = () => search(category, false, target);
-        pag.append(b);
+    function draw() {
+      heading();
+      $("#translatedQuery").textContent = data.englishQuery
+        ? t("English translation") + " · " + data.englishQuery
+        : "";
+      if (data.options) {
+        msg.textContent =
+          t("Choose a state to narrow the search.") +
+          " " +
+          data.options.join(" or ");
+        return;
       }
-      grid.append(pag);
+      const ranked = data.backend && data.backend !== "catalogue";
+      if (ranked || data.fallback) modelState(ranked ? "ready" : "failed");
+      msg.textContent = bookmarks
+        ? t("Saved on this device")
+        : [
+            ranked
+              ? data.mode + " · " + sourceLabel(data.backend)
+              : t(data.mode),
+            data.district,
+            data.region,
+            t("Check eligibility before applying."),
+          ]
+            .filter(Boolean)
+            .join(" · ");
+      if (!bookmarks && !category && !ranked)
+        $("h2").textContent = t("Catalogue matches");
+      if (!data.items.length)
+        msg.textContent = bookmarks
+          ? t("Use the bookmark on a scheme to save it.")
+          : t("No matches. Try different words or broaden your location.");
+      grid.innerHTML = data.items
+        .map(
+          (r, i) =>
+            '<div class="result"><button data-save="' +
+            r.id +
+            '"></button><small>' +
+            (ranked && i === 0
+              ? '<strong class="topPick">' +
+                html("Patram’s pick") +
+                "</strong> "
+              : "") +
+            label(r) +
+            "</small><h3>" +
+            esc(r.scheme_name) +
+            "</h3><p>" +
+            esc(r.benefits || r.details) +
+            '</p><button data-open="' +
+            i +
+            '">' +
+            html("View scheme") +
+            " " +
+            icon("arrow-right") +
+            "</button></div>",
+        )
+        .join("");
+      if (data.total > 12) {
+        const pag = document.createElement("div");
+        pag.className = "pages";
+        for (const [label, target] of [
+          ["← " + t("Previous"), offset - 12],
+          [
+            offset +
+              1 +
+              "–" +
+              (offset + data.items.length) +
+              " " +
+              t("of") +
+              " " +
+              data.total,
+            null,
+          ],
+          [t("Next") + " →", offset + 12],
+        ]) {
+          const b = document.createElement(target === null ? "span" : "button");
+          b.textContent = label;
+          b.disabled = target < 0 || target >= data.total;
+          if (target !== null)
+            b.onclick = () => search(category, false, target);
+          pag.append(b);
+        }
+        grid.append(pag);
+      }
+      grid
+        .querySelectorAll("[data-open]")
+        .forEach((b) => (b.onclick = () => detail(data.items[b.dataset.open])));
+      update();
+      if (info.voice) {
+        const languageAtRender = locale;
+        localizeResults(grid).catch(() => {
+          if (n === seq && locale === languageAtRender)
+            msg.textContent +=
+              " " + t("Translation unavailable. Showing the original.");
+        });
+      }
     }
-    grid
-      .querySelectorAll("[data-open]")
-      .forEach((b) => (b.onclick = () => detail(data.items[b.dataset.open])));
-    update();
-  } catch {
-    if (n === seq) msg.textContent = "Search unavailable. Please try again.";
+    redraw = draw;
+    draw();
+  } catch (error) {
+    if (n === seq)
+      msg.textContent =
+        translationError(error) || t("Search unavailable. Please try again.");
   }
 }
 document.addEventListener("click", (e) => {
@@ -370,20 +531,21 @@ document.addEventListener("click", (e) => {
     if (saved.has(id)) saved.delete(id);
     else saved.add(id);
     update();
-    if ($("h2").textContent === "Saved schemes") search("", true);
+    if ($("h2").textContent === t("Saved schemes")) search("", true);
   }
 });
 $("#saved").onclick = () => search("", true);
 $("form").onsubmit = (e) => {
   e.preventDefault();
+  if ($("#submit").disabled) return;
   if (query.value.trim() || state.value) search();
   else {
-    status.textContent = "Describe a need or select a state.";
+    status.textContent = t("Describe a need or select a state.");
     query.focus();
   }
 };
 query.onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     $("form").requestSubmit();
   }
@@ -392,68 +554,139 @@ document.querySelectorAll("#ideas button").forEach(
   (b) =>
     (b.onclick = () => {
       query.value = b.textContent;
+      query.dataset.english = locale === english ? query.value : "";
+      const inputLanguage = $("#inputLanguage");
+      const selected = inputLanguage.value;
+      inputLanguage.value = info.voice ? locale : english;
+      if (!info.voice) query.value = b.dataset.prompt;
       search();
+      inputLanguage.value = selected;
     }),
 );
-const mic = $("#mic");
-mic.onclick = async () => {
-  if (!info.voice) {
-    status.textContent =
-      "Voice input is unavailable. Please type your question.";
-    return;
-  }
-  if (recorder?.state === "recording") {
-    recorder.stop();
-    return;
-  }
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const chunks = [],
-      r = (recorder = new MediaRecorder(stream));
-    r.ondataavailable = (e) => chunks.push(e.data);
-    r.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      mic.classList.remove("active");
-      mic.disabled = true;
-      status.textContent = "Transcribing…";
-      try {
-        query.value =
-          (await api("stt", new Blob(chunks, { type: r.mimeType }))).text || "";
-        status.textContent = "Review the transcript, then select Find schemes.";
-      } catch {
-        status.textContent =
-          "Transcription failed. Try again or type your request.";
-      } finally {
-        mic.disabled = false;
-      }
+
+// Both forms use the same recorder. Only one capture can own the microphone.
+function attachMic(button, input, notice, submit) {
+  input.addEventListener("input", () => {
+    delete input.dataset.english;
+  });
+  button.onclick = async () => {
+    if (!info.voice) {
+      notice.textContent = t(
+        "Voice input is unavailable. Please type your question.",
+      );
+      return;
+    }
+    if (recorder?.state === "recording") {
+      recorder.stop();
+      return;
+    }
+    cancelRecording?.();
+    let stream,
+      session,
+      discard = false;
+    const chunks = [];
+    const release = () => {
+      stream?.getTracks().forEach((track) => track.stop());
+      button.classList.remove("active");
+      button.disabled = false;
+      input.readOnly = false;
+      submit.disabled = false;
+      if (recorder === session) recorder = null;
+      if (cancelRecording === cancel) cancelRecording = null;
     };
-    r.start();
-    mic.classList.add("active");
-    status.textContent = "Listening… Tap the microphone to finish.";
-    setTimeout(() => {
-      if (r.state === "recording") r.stop();
-    }, 28000);
-  } catch {
-    stream?.getTracks().forEach((t) => t.stop());
-    status.textContent = "Microphone unavailable. Check browser permissions.";
-  }
-};
-browse();
+    const cancel = () => {
+      discard = true;
+      if (session?.state === "recording") session.stop();
+      notice.textContent = "";
+      release();
+    };
+    cancelRecording = cancel;
+    input.readOnly = true;
+    button.disabled = true;
+    submit.disabled = true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (discard || !button.isConnected) {
+        release();
+        return;
+      }
+      recorder = session = new MediaRecorder(stream);
+      session.ondataavailable = (e) => chunks.push(e.data);
+      session.onstop = async () => {
+        if (discard) return;
+        stream.getTracks().forEach((track) => track.stop());
+        button.classList.remove("active");
+        button.disabled = true;
+        notice.textContent = t("Transcribing…");
+        try {
+          const { text } = await api(
+            "stt",
+            new Blob(chunks, { type: session.mimeType }),
+          );
+          if (discard || !button.isConnected) return;
+          if (!text?.trim() || text.length > input.maxLength) throw Error();
+          input.value = text.trim();
+          input.dataset.english = input.value;
+          notice.textContent = t(
+            "Review the English transcript before sending.",
+          );
+        } catch {
+          if (!discard)
+            notice.textContent = t(
+              "Transcription failed. Try again or type your request.",
+            );
+        } finally {
+          if (!discard) release();
+        }
+      };
+      session.start();
+      button.disabled = false;
+      button.classList.add("active");
+      notice.textContent = t("Listening… Tap the microphone to finish.");
+      setTimeout(() => {
+        if (session.state === "recording") session.stop();
+      }, 28000);
+    } catch {
+      release();
+      notice.textContent = t(
+        "Microphone unavailable. Check browser permissions.",
+      );
+    }
+  };
+}
+attachMic($("#mic"), query, status, $("#submit"));
+const questions = [
+  "What documents do I need?",
+  "Where can I apply?",
+  "Who is eligible?",
+];
 function assistantPanel() {
   if (!info.local && !info.chat) return "";
   return (
     '<section class="assistant"><div class="ask-title">' +
     icon("messages-square") +
-    "<strong>Ask about this scheme</strong><span>Patram 1.5 · " +
-    sourceLabel(info.backend) +
+    "<strong>" +
+    html("Ask about this scheme") +
+    "</strong><span>Patram 1.5 · " +
+    esc(sourceLabel(info.backend)) +
     "</span></div>" +
     '<div class="conversation" role="log" aria-live="polite"></div>' +
-    '<div class="prompts"><button>What documents do I need?</button><button>Where can I apply?</button><button>Who is eligible?</button></div>' +
-    '<form id="askForm"><textarea maxlength="480" aria-label="Question about this scheme" placeholder="I have proof of income and address. What else do I need?" required></textarea><button aria-label="Ask Patram" title="Ask Patram">' +
+    '<div class="prompts">' +
+    questions.map((q) => "<button>" + html(q) + "</button>").join("") +
+    "</div>" +
+    '<form id="askForm"><textarea dir="auto" maxlength="480" required></textarea>' +
+    '<button type="submit">' +
     icon("send") +
+    '</button><button type="button" id="askMic">' +
+    icon("mic") +
     "</button></form>" +
-    "<small>Describe the documents you have. Leave out names and ID numbers.</small></section>"
+    '<div id="askNotice" role="status"></div><div class="ask-options"><small>' +
+    html(
+      info.voice
+        ? "Leave out names and ID numbers. Sarvam AI processes recordings and text for translation."
+        : "Leave out names and ID numbers.",
+    ) +
+    '</small><select id="askLanguage" class="input-language"></select></div></section>'
   );
 }
 
@@ -463,11 +696,24 @@ function attachAssistant(scheme) {
   const input = form.querySelector("textarea"),
     log = $(".conversation"),
     submit = form.querySelector("button");
+  const mic = $("#askMic"),
+    notice = $("#askNotice"),
+    language = $("#askLanguage");
+  inputOptions(language, info.voice);
+  input.placeholder = t(
+    "I have proof of income and address. What else do I need?",
+  );
+  input.ariaLabel = t("Question about this scheme");
+  submit.title = submit.ariaLabel = t("Ask Patram");
+  mic.title = mic.ariaLabel = t("Speak with Sarvam AI");
+  attachMic(mic, input, notice, submit);
   const history = [];
   const examples = form.parentElement.querySelectorAll(".prompts button");
-  for (const sample of examples)
+  for (const [i, sample] of examples.entries())
     sample.onclick = () => {
-      input.value = sample.textContent;
+      if (submit.disabled) return;
+      input.value = questions[i];
+      input.dataset.english = input.value;
       form.requestSubmit();
     };
   input.onkeydown = (e) => {
@@ -477,7 +723,7 @@ function attachAssistant(scheme) {
     }
   };
   function lock(on) {
-    input.disabled = submit.disabled = on;
+    input.disabled = submit.disabled = mic.disabled = on;
     examples.forEach((b) => (b.disabled = on));
   }
   function scroll() {
@@ -487,30 +733,74 @@ function attachAssistant(scheme) {
     e.preventDefault();
     const q = input.value.trim();
     if (!q || submit.disabled) return;
+    const source = input.dataset.english === q ? english : language.value;
+    const example = questions.indexOf(q);
+    const displayQuestion =
+      example >= 0 && input.dataset.english === q ? t(q) : q;
+    notice.textContent = "";
     lock(true);
     input.value = "";
     const turn = document.createElement("div");
     turn.innerHTML =
-      '<p class="question">' +
-      esc(q) +
-      '</p><p class="reply">Patram is checking the scheme record…</p>';
+      '<p class="question" dir="auto">' +
+      esc(displayQuestion) +
+      '</p><p class="reply">' +
+      html("Patram is checking the scheme record…") +
+      "</p>";
     log.append(turn);
     scroll();
     const reply = turn.querySelector(".reply");
     try {
       const data = await api("ask", {
         id: scheme.id,
+        language: source,
         q,
         history: history.slice(-2),
       });
       if (!form.isConnected) return;
       modelState("ready");
       reply.textContent = data.answer;
-      history.push({ question: q, answer: data.answer.slice(0, 2000) });
+      if (data.englishQuery) {
+        const englishText = document.createElement("div");
+        englishText.className = "translation";
+        englishText.dir = "auto";
+        englishText.textContent =
+          t("English translation") + " · " + data.englishQuery;
+        turn.insertBefore(englishText, reply);
+      }
+      if (locale !== english && info.voice) {
+        localText(data.answer)
+          .then((text) => {
+            if (!reply.isConnected) return;
+            reply.textContent = text;
+            const toggle = document.createElement("button");
+            toggle.className = "original";
+            toggle.textContent = t("Show original");
+            toggle.onclick = () => {
+              const show = reply.textContent !== data.answer;
+              reply.textContent = show ? data.answer : text;
+              toggle.textContent = t(
+                show ? "Show translation" : "Show original",
+              );
+            };
+            reply.after(toggle);
+            scroll();
+          })
+          .catch(() => {
+            notice.textContent = t(
+              "Translation unavailable. Showing the original.",
+            );
+          });
+      }
+      history.push({
+        question: data.englishQuery || q,
+        answer: data.answer.slice(0, 2000),
+      });
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent =
-        "Check source excerpts · " +
+        t("Check source excerpts") +
+        " · " +
         sourceLabel(data.backend) +
         " · " +
         data.seconds.toFixed(1) +
@@ -518,7 +808,7 @@ function attachAssistant(scheme) {
       details.append(summary);
       for (const source of data.sources) {
         const button = document.createElement("button");
-        button.textContent = source.title + " ↓";
+        button.textContent = t(source.title) + " ↓";
         button.onclick = () =>
           document
             .getElementById("section-" + source.key)
@@ -528,11 +818,12 @@ function attachAssistant(scheme) {
         details.append(button, paragraph);
       }
       turn.append(details);
-    } catch {
-      modelState("failed");
+    } catch (error) {
+      if (!translationError(error)) modelState("failed");
       input.value = q;
       reply.textContent =
-        "Patram could not answer this time. Try a shorter question or check the full scheme record below.";
+        translationError(error) ||
+        t("Patram could not answer. Check the full scheme record below.");
     } finally {
       lock(false);
       scroll();
@@ -540,3 +831,11 @@ function attachAssistant(scheme) {
     }
   };
 }
+
+for (const b of document.querySelectorAll("#ideas button"))
+  b.dataset.prompt = b.textContent;
+await initLocale(info.voice, () => {
+  modelState();
+  if (redraw) redraw();
+  else browse();
+});

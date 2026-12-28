@@ -19,7 +19,15 @@
           /></svg
         >Scheme<span>Setu</span></a
       ><span id="modelState" role="status" hidden></span
-      ><button id="how" aria-label="How it works">
+      ><label class="language-picker">
+        <i data-i="languages"></i>
+        <select
+          id="language"
+          aria-label="Website language"
+          title="Website language"
+        ></select>
+      </label>
+      <button id="how" aria-label="How it works">
         <i data-i="circle-help"></i>How it works</button
       ><button id="saved">
         <i data-i="bookmark"></i>Saved <b id="count">0</b>
@@ -33,11 +41,12 @@
       </div>
       <h1>Find the right scheme <em>for you</em></h1>
       <p>
-        Tell us about yourself and the support you need. Type or speak to get
-        started.
+        Type or speak in English or an Indian language. Sarvam AI translates
+        your request into English.
       </p>
       <form>
         <textarea
+          dir="auto"
           maxlength="600"
           aria-label="Describe your situation"
           placeholder="I’m a farmer looking for help with irrigation…"
@@ -49,6 +58,12 @@
           ><select aria-label="District" id="district" disabled>
             <option value="">All districts</option>
           </select>
+          <select
+            id="inputLanguage"
+            class="input-language"
+            aria-label="Input language"
+            title="Input language"
+          ></select>
           <button
             type="button"
             id="mic"
@@ -62,6 +77,10 @@
         </div>
       </form>
       <div id="status" role="status"></div>
+      <div id="privacyLine">
+        Sarvam AI processes recordings and text for translation. Leave out
+        personal details.
+      </div>
       <div id="ideas">
         Try asking <button>Scholarships for students</button
         ><button>Small business loans</button><button>Help with housing</button>
@@ -75,6 +94,7 @@
         </button>
       </div>
       <div id="message"></div>
+      <div id="translatedQuery" dir="auto"></div>
       <div id="grid"></div>
     </section>
   </main>

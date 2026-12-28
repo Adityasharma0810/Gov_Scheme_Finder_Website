@@ -9,7 +9,7 @@
   },
   "rewrites": [
     {
-      "source": "/:route(info|healthz|patram|search|ask|saved|stt|tts)",
+      "source": "/:route(info|healthz|patram|search|ask|saved|stt|tts|translate)",
       "destination": "/api/schemes?route=:route"
     }
   ]

@@ -10,8 +10,10 @@ test("Vercel serves catalogue requests outside the project working directory", a
   delete process.env.RENDER;
   delete process.env.PATRAM_BACKEND;
   delete process.env.PATRAM_URL;
+  delete process.env.SARVAM_API_KEY;
   const config = JSON.parse(readFileSync("vercel.json", "utf8"));
   assert.equal(config.functions["api/schemes.js"].includeFiles, "data/**");
+  assert.ok(config.rewrites.some((r) => r.source.includes("translate")));
   process.chdir(fileURLToPath(new URL("./public/", import.meta.url)));
   const { default: handler } = await import("./api/schemes.js");
   const host = "schemesetu.example";
@@ -40,6 +42,15 @@ test("Vercel serves catalogue requests outside the project working directory", a
   assert.equal(info.status, 200);
   assert.equal(info.response.backend, "catalogue");
   assert.ok(info.response.districts.Maharashtra.includes("Pune"));
+  assert.equal(info.response.voice, false);
+  assert.equal(
+    (await call("translate", { text: "Benefits", target: "mr-IN" })).status,
+    503,
+  );
+  assert.equal((await call("search", "{")).status, 400);
+  const untranslated = await call("search", { q: "शेतकरी", language: "mr-IN" });
+  assert.equal(untranslated.status, 422);
+  assert.equal(untranslated.response.error, "translation");
   const result = await call("search", JSON.stringify({ q: "PM Kisan" }));
   assert.equal(result.response.items[0].id, 2426);
   const saved = await call("saved", { ids: [2426] });

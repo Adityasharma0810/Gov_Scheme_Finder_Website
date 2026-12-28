@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ask, evidence, rankLocal } from "./scheme-assistant.js";
+import {
+  ask,
+  evidence,
+  rankLocal,
+  preserveAmountUnit,
+} from "./scheme-assistant.js";
 import { g, rows, shortlist } from "./search.js";
 
 test("Exact scheme name and common PM-KISAN alias reach the same record", () => {
@@ -49,6 +54,36 @@ test("Answer rejects an unsupported application link", async () => {
     })),
     /Unverified/,
   );
+});
+test("Unverified acronym expansions and invented offices do not become directions", async () => {
+  for (const answer of [
+    "Go to VLE (Village Level Enrolment)",
+    "Visit the VLE office",
+  ]) {
+    const reply = await ask(rows[2426], "Where can I apply?", [], async () => ({
+      answer,
+    }));
+    assert.match(reply.answer, /could not verify/);
+    assert.doesNotMatch(reply.answer, /Enrolment|VLE office/);
+    assert.equal(reply.sources[0].key, "application");
+  }
+});
+test("Benefits preserve a requested and unambiguous unit only for a bare amount", () => {
+  const check = (source, question = "How many crore?", answer = "2.00") =>
+    preserveAmountUnit(answer, question, [{ key: "benefits", text: source }]);
+  assert.equal(check("Maximum Rs 2 Cr."), "2.00 crore");
+  assert.equal(check("₹2 lakhs", "How many lakh?"), "2.00 lakh");
+  for (const ambiguous of [
+    "₹12 crore",
+    "₹1.2 crore",
+    "2 lakh",
+    "2 lakh or 2 crore",
+    "2%",
+  ]) {
+    assert.equal(check(ambiguous), "2.00");
+  }
+  assert.equal(check("2 crore", "What is the cap?"), "2.00");
+  assert.equal(check("2 crore", "How many crore?", "₹2 crore"), "₹2 crore");
 });
 test("Model selection is constrained to candidates and never duplicates a result", async () => {
   const ids = [681, 2426, 10];

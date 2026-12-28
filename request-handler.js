@@ -1,7 +1,8 @@
 import { chat, remoteGenerate } from "./patram-chat.mjs";
 import { status, useLocal } from "./local-patram.js";
 import { ask, rankLocal } from "./scheme-assistant.js";
-import { speech } from "./speech.js";
+import { speech, translate, toEnglish } from "./speech.js";
+import { english, supported } from "./public/languages.js";
 import fs from "node:fs";
 import { rows, g, shortlist, rerank } from "./search.js";
 import { states } from "./terms.js";
@@ -32,9 +33,9 @@ const modelLabel =
     ? "Patram 1.5 · 3-bit"
     : "Patram 1.5";
 // Instance-wide budgets for a small public demo, independent of proxy headers.
-const used = { voice: 0, model: 0, post: 0 };
+const used = { voice: 0, model: 0, post: 0, translation: 0 };
 setInterval(() => {
-  used.voice = used.model = used.post = 0;
+  used.voice = used.model = used.post = used.translation = 0;
 }, 60000).unref();
 const over = (type, limit) => hosted && ++used[type] > limit;
 function item(id) {
@@ -103,7 +104,14 @@ export async function handleRequest(req, res, vercel = false) {
       const file =
         path === "/"
           ? "public/index.html"
-          : ["/style.css", "/app.js", "/land.svg"].includes(path)
+          : [
+                "/style.css",
+                "/app.js",
+                "/land.svg",
+                "/languages.js",
+                "/locale.js",
+                "/labels.js",
+              ].includes(path)
             ? "public" + path
             : /^\/[a-z0-9-]+\.svg$/.test(path)
               ? "node_modules/lucide-static/icons" + path
@@ -147,16 +155,62 @@ export async function handleRequest(req, res, vercel = false) {
         : key
           ? send(await speech(path, buf, req.headers["content-type"]))
           : send({}, 503);
+    let payload;
+    try {
+      payload = JSON.parse(buf);
+      if (!payload || typeof payload !== "object" || Array.isArray(payload))
+        return send({}, 400);
+    } catch {
+      return send({}, 400);
+    }
+    if (path === "/translate") {
+      const { text, target } = payload;
+      if (
+        typeof text !== "string" ||
+        !text.trim() ||
+        text.length > 2000 ||
+        !supported(target)
+      )
+        return send({}, 400);
+      if (!key) return send({}, 503);
+      if (over("translation", 45)) return send({}, 429);
+      return send({ text: await translate(text, english, target) });
+    }
     const {
       id,
       history = [],
-      q = "",
+      q: original = "",
+      language = "auto",
       region = "",
       district = "",
       category = "",
       offset = 0,
       ids = [],
-    } = JSON.parse(buf);
+    } = payload;
+    let q = original;
+    let translation = {};
+    if (path === "/search" || path === "/ask") {
+      const limit = path === "/ask" ? 480 : 600;
+      if (
+        typeof original !== "string" ||
+        original.length > limit ||
+        (language !== "auto" && !supported(language))
+      )
+        return send({}, 400);
+      if (path === "/ask" && (!Number.isInteger(id) || !g.nodes[id]))
+        return send({}, 400);
+      if (original.trim() && language !== english) {
+        if (key && over("translation", 45))
+          return send({ error: "translation" }, 429);
+        try {
+          q = await toEnglish(original.trim(), language);
+          if (q.length > limit) return send({ error: "too_long" }, 422);
+          if (q !== original.trim()) translation = { englishQuery: q };
+        } catch {
+          return send({ error: "translation" }, 422);
+        }
+      }
+    }
     if (path === "/ask") {
       if (
         !Number.isInteger(id) ||
@@ -181,6 +235,7 @@ export async function handleRequest(req, res, vercel = false) {
       try {
         return send({
           ...(await ask(rows[id], q.trim(), history, infer)),
+          ...translation,
           mode: modelLabel,
           backend,
         });
@@ -211,7 +266,8 @@ export async function handleRequest(req, res, vercel = false) {
     if (district && !g.districts[region]?.includes(district))
       return send({}, 400);
     const geo = route(q, region, district);
-    if (geo.options) return send({ options: geo.options, items: [] });
+    if (geo.options)
+      return send({ ...translation, options: geo.options, items: [] });
     let list = shortlist(q, geo.region, category, geo.district),
       mode = "Catalogue";
     const attempted = Boolean(q && list.length && backend !== "catalogue");
@@ -232,6 +288,7 @@ export async function handleRequest(req, res, vercel = false) {
       }
     }
     send({
+      ...translation,
       mode,
       backend: mode === modelLabel ? backend : "catalogue",
       fallback: attempted && mode !== modelLabel,
