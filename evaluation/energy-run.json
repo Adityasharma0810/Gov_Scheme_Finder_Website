@@ -1,0 +1,171 @@
+{
+  "device": {
+    "device": "cuda",
+    "accelerated": true,
+    "layers": 32,
+    "model": "Patram 1.5 · 3-bit",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "idleMiB": 2918
+  },
+  "batch_size": 1,
+  "python": "3.12.16",
+  "torch": "2.10.0+cu128",
+  "pypdf": "6.21.4",
+  "results": [
+    {
+      "id": 2302,
+      "answer": "Milk Producer Society Membership Receipt",
+      "seconds": 1.9732648999997764
+    },
+    {
+      "id": 406,
+      "answer": "7/12 Certificate and 8-A Certificate.",
+      "seconds": 2.648953700000675
+    },
+    {
+      "id": 99,
+      "answer": "Disability Certificate from Competent Authority (only for disabled) (if applicable)",
+      "seconds": 3.7557143000003634
+    },
+    {
+      "id": 2475,
+      "answer": "Proof of Land Ownership or Lease.",
+      "seconds": 1.842567599999711
+    },
+    {
+      "id": 831,
+      "answer": "6 months",
+      "seconds": 0.8487106000002314
+    },
+    {
+      "id": 752,
+      "answer": "A landowner must submit a copy of the farmer identity card containing the details of survey numbers and the extent of land holding if issued.",
+      "seconds": 6.153186300000016
+    },
+    {
+      "id": 494,
+      "answer": "Scheduled Caste Certificate",
+      "seconds": 1.212850900000376
+    },
+    {
+      "id": 2474,
+      "answer": "Tractor Purchase Invoice/Quotation",
+      "seconds": 1.9332900999997946
+    },
+    {
+      "id": 329,
+      "answer": "Birth Certificate",
+      "seconds": 0.8234651000002486
+    },
+    {
+      "id": 302,
+      "answer": "8-A land record.",
+      "seconds": 1.453784899999846
+    },
+    {
+      "id": 2687,
+      "answer": "Rs. 4800",
+      "seconds": 1.7423283999996784
+    },
+    {
+      "id": 461,
+      "answer": "2.00",
+      "seconds": 1.3176377999998294
+    },
+    {
+      "id": 3389,
+      "answer": "50%",
+      "seconds": 0.9288912000001801
+    },
+    {
+      "id": 1092,
+      "answer": "₹2,00,000/-",
+      "seconds": 2.3907057000005807
+    },
+    {
+      "id": 595,
+      "answer": "₹37,500/- per hectare",
+      "seconds": 2.395540599999549
+    },
+    {
+      "id": 3374,
+      "answer": "1000 GPH",
+      "seconds": 1.3617850999999064
+    },
+    {
+      "id": 3070,
+      "answer": "₹4500/-",
+      "seconds": 1.4716037999996843
+    },
+    {
+      "id": 2465,
+      "answer": "The maximum loan amount to buy a fishing boat is ₹60,000/-.",
+      "seconds": 3.695054099999652
+    },
+    {
+      "id": 2493,
+      "answer": "₹,1000/- per quintal",
+      "seconds": 2.4623657000001913
+    },
+    {
+      "id": 1914,
+      "answer": "₹6,000/- per Ha",
+      "seconds": 2.1177630000001955
+    },
+    {
+      "id": 700,
+      "answer": "Submit your signed application at the nearest office of the Horticulture Development Officer of a CD Block/ Horticulture Circle.",
+      "seconds": 5.434844100000191
+    },
+    {
+      "id": 252,
+      "answer": "Nearest District Animal Husbandry and Veterinary Officer (DAHVO).",
+      "seconds": 3.4069233000000168
+    },
+    {
+      "id": 1787,
+      "answer": "The application process uses a first come first serve basis for selection.",
+      "seconds": 3.3768810999999914
+    },
+    {
+      "id": 1647,
+      "answer": "District Social Welfare Office",
+      "seconds": 1.3772270999998
+    },
+    {
+      "id": 1484,
+      "answer": "You collect the application form from the nearest Agricultural Office.",
+      "seconds": 2.6948105000001306
+    },
+    {
+      "id": 3196,
+      "answer": "Use the I-Khedut Portal: https://ikhedut.gujarat.gov.in/",
+      "seconds": 4.583297799999855
+    },
+    {
+      "id": 556,
+      "answer": "Grass-root level Panchayat Leaders (ZPM/ASM/GPM) provide recommendations for your application.",
+      "seconds": 5.523406199999954
+    },
+    {
+      "id": 2473,
+      "answer": "The Secretary/ Special Officer of the Primary Cooperative Agriculture and Rural Development Bank provides the application form.",
+      "seconds": 4.514853399999993
+    },
+    {
+      "id": 1479,
+      "answer": "Secured Deposit Determination Committee",
+      "seconds": 2.0536621999999625
+    },
+    {
+      "id": 1512,
+      "answer": "The society should submit its proposal through the District Registrar.",
+      "seconds": 3.021850099999938
+    }
+  ],
+  "driver": "621.47",
+  "start_mJ": 32373986,
+  "elapsed_s": 78.51740410000002,
+  "end_mJ": 36462972,
+  "peak_allocated_MiB": 3440
+}

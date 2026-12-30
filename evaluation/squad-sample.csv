@@ -1,0 +1,51 @@
+question_id,patram_answer,exact_match,token_f1,seconds
+573786b51c4567190057448d,at larger distances.,True,1.0,1.23649
+56e1ddfce3433e14004231d8,"$1,000,000",True,1.0,1.62977
+56bf48cc3aeaaa14008c95af,White,True,1.0,0.77765
+5725c337271a42140099d164,colloblasts,False,0,1.37481
+5725e44238643c19005ace36,Surveyor 3,True,1.0,1.28704
+571ccfbadd7acb1400e4c164,water,True,1.0,0.65643
+56f827caa6d7ea1400e1743a,25 May 1521,True,1.0,1.45659
+56e127bccd28a01900c6765f,more than 70,True,1.0,1.18876
+572976183f37b31900478431,Glucose monomers in the chloroplast.,True,1.0,2.35386
+56e0f32d231d4119001ac4cb,X-ray,True,1.0,0.95196
+5730005db2c2fd1400568707,In a modern context.,True,1.0,1.5139
+57273a465951b619008f86ff,Construction,True,1.0,0.66236
+56d71d150d65d2140019836f,25 percent,True,1.0,0.90041
+56bebde53aeaaa14008c9338,San Jose,True,1.0,0.81129
+56e10b6ee3433e1400422b25,biplane capable of taking off vertically (VTOL aircraft),False,0.8571428571428571,2.8799
+571c91c8dd7acb1400e4c10e,cellular respiration,True,1.0,1.38745
+57265bdfdd62a815002e82a0,1985,True,1.0,1.02556
+57287fec4b864d1900164a3d,Buddhism,True,1.0,1.43946
+57308f6b8ab72b1400f9c581,Irrational and backward.,True,1.0,1.82199
+56bebbbf3aeaaa14008c9317,Jaime Weston,True,1.0,1.13452
+572f58d9a23a5019007fc57f,Obersee,False,0,1.11338
+57112686b654c5140001fbd7,external combustion,True,1.0,0.83675
+572975511d046914007794a8,Cyclic photophosphorylation,True,1.0,1.8855
+5728ebcb3acd2414000e01dd,Creative plea,True,1.0,0.85426
+571cb010dd7acb1400e4c12c,Carotenoids,True,1.0,0.94083
+5729d51d3f37b31900478593,The productivity gap between highly-paid professions and lower-paid professions.,True,1.0,2.76982
+572ffd9e04bcaa1900d76fcb,Wahhabism or Salafism.,False,0,2.2057
+572646655951b619008f6ec3,Bilaterians,True,1.0,1.29854
+56be53b8acb8001400a50314,Roger Goodell,True,1.0,1.06132
+56f8cc399e9bad19000a0515,frail,True,1.0,0.91017
+57273d8bf1498d1400e8f500,"heavy/highway, heavy civil or heavy engineering",True,1.0,2.30508
+5726de7a5951b619008f80ab,4000,True,1.0,0.94069
+5725cb33271a42140099d1df,colloblasts,True,1.0,1.23252
+56f8b2499b226e1400dd0e3b,Jews,True,1.0,0.84693
+571a52cb4faf5e1900b8a968,Oxygen.,False,0,1.06639
+5726bf325951b619008f7cfd,"70,000",True,1.0,1.15525
+56e126dae3433e1400422c7e,Several,True,1.0,0.64194
+56e1075ae3433e1400422afc,Sold,True,1.0,0.62562
+5726c9b0dd62a815002e9047,Subutai,True,1.0,1.2053
+56e1127bcd28a01900c67549,Belgrade,True,1.0,0.79758
+5727448b5951b619008f87a2,2006,True,1.0,0.83464
+5726f4a0708984140094d6ea,233,True,1.0,0.73855
+57309564069b5314008321a9,The many imperial powers.,True,1.0,1.45814
+5729e500af94a219006aa6b7,Middle Miocene,True,1.0,1.03751
+56d9c660dc89441400fdb7e7,Mike Carey,True,1.0,0.85701
+572a07a86aef0514001551d5,In countries with bigger income inequalities.,False,0.9090909090909091,1.79057
+572968cf1d046914007793cd,1962,True,1.0,0.81392
+56e76b8337bdd419002c3f82,2012,True,1.0,0.79537
+5726c0c5dd62a815002e8f7a,Silk Road,True,1.0,1.12046
+56e0d402231d4119001ac3fd,Central Telegraph Office,False,0.4,1.07391

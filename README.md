@@ -10,7 +10,9 @@ The catalogue contains **3,397 distinct records** across **15 categories**. The 
 
 [Quick start](#quick-start) · [Document images](#attach-document-images) · [Fresh installation](#fresh-installation) · [How search works](#how-search-works) · [Configuration](#configuration) · [Data](#catalogue-and-geography) · [API](#local-http-api) · [Evaluation](#evaluation) · [Troubleshooting](#troubleshooting)
 
-See [the project presentation](Presentation/SchemeSetu%20-%20Built%20for%20Bharat%20-%20Final.pptx) for the photo walkthrough, 3-bit model and evaluation. For the hosted site, follow the [Vercel, Render and Hugging Face deployment guide](DEPLOY.md). You can use the same project folder for both local and hosted use.
+**Track 4 submission** — [30 target documents and question index](evaluation/README.md#document-index) · [Speed and cost report](evaluation/track4-report.pdf) · [Per-question results](evaluation/results.csv) · [Presentation](Presentation/SchemeSetu%20-%20Built%20for%20Bharat%20-%20Final.pptx)
+
+For the hosted site, follow the [Vercel, Render and Hugging Face deployment guide](DEPLOY.md). You can use the same project folder for both local and hosted use.
 
 ## Quick start
 
@@ -252,6 +254,8 @@ $reply.sources | Format-List title, text
 
 ### 30 scheme briefs
 
+Open the [30 individual PDFs](evaluation/documents/), the [original 30-page PDF](evaluation/briefs.pdf) or the [question index](evaluation/README.md#document-index). Each brief contains the passages selected from one distinct catalogue record. These are project-generated English text excerpts. We tested the same 30 documents in both runs.
+
 **SchemeSetu passed 30/30 checks** on the selected text PDFs. After revising the benefits prompt, Patram matched 29 expected facts directly. The app's unit check applied to the saved answers restored “crore” to the bare value “2.00” on page 12. The question specified the scale and the source confirmed the amount. The [per-question evidence](evaluation/scheme-checks.json) includes the original and displayed answers, scoring patterns and timings.
 
 | Field | Patram output | SchemeSetu answer |
@@ -261,7 +265,27 @@ $reply.sources | Format-List title, text
 | Application steps | 10/10 | 10/10 |
 | Total | 29/30 | 30/30 |
 
-This regression check reuses the same 30 questions. It measures whether each answer contains the expected fact. It excludes ranking, translations, scanned pages and eligibility decisions. On an RTX 4050 Laptop GPU with 6 GB VRAM and 24 GB system RAM, the warmed 3-bit reader processed the 30 briefs in 123.03 seconds at batch size one. Throughput was 14.63 pages per minute, median response 3.51 seconds, p95 response 8.52 seconds and peak GPU tensor allocation 3,440 MiB. Timings include PDF text extraction and model generation. They exclude startup, network calls and the later answer formatting check.
+This regression check reuses the same 30 questions. It measures whether each answer contains the expected fact. It excludes ranking, translations, scanned pages and eligibility decisions.
+
+### Speed and cost per 1,000 pages
+
+The local 3-bit reader ran on an NVIDIA RTX 4050 Laptop GPU with 6 GB VRAM and 24 GB system RAM. Each run used one warm-up question and batch size one. Both produced the same raw answers and peaked at 3,440 MiB of GPU tensor allocation.
+
+| Input | Total | Pages/min | Median response | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| Combined PDF, as shown in the presentation | 123.03 s | 14.63 | 3.51 s | 8.52 s |
+| 30 individual PDFs with GPU energy logging | 78.52 s | 22.92 | 2.25 s | 5.52 s |
+
+These are two observations under local conditions. Timing includes PDF text extraction and model generation. It excludes startup, network calls and the later answer formatting check.
+
+- **GPU electricity** — The [NVIDIA counter](evaluation/energy-run.json) measured 1.1358 Wh over the 30 individual PDFs. At an assumed ₹10/kWh, this scales to **₹0.38 per 1,000 pages** for GPU electricity alone.
+- **Shared laptop** — At 50 pages per working day, the estimated cost of the laptop and electricity is **₹1,760 per 1,000 pages**. This includes power and excludes staffing, connectivity, maintenance, speech, translation and hosting.
+
+See [assumptions and calculations](evaluation/README.md#two-cost-questions), [machine-readable measurements](evaluation/measurements.json) and [reproduction instructions](evaluation/README.md#verify-or-repeat).
+
+### Public reading benchmark
+
+On a separate [50-question sample](evaluation/squad-sample.csv) from the SQuAD 1.1 development set, the 3-bit reader scored **43/50 exact matches (86%)** and **90.33% mean token F1**. See the [sampling method, licence and quantisation results](evaluation/README.md#public-benchmark-and-quantisation).
 
 ### Separate eight-question checks
 

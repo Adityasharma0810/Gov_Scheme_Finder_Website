@@ -1,0 +1,74 @@
+{
+  "checkpoint": "Patram 1.5 7B HQQ 3-bit",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "vram_GB": 6,
+  "system_RAM_GB": 24,
+  "batch_size": 1,
+  "warmup_requests": 1,
+  "combined_pdf": {
+    "pages": 30,
+    "elapsed_s": 123.02792369999952,
+    "pages_per_min": 14.630825,
+    "median_s": 3.506987,
+    "p95_s": 8.524234,
+    "peak_allocated_MiB": 3440
+  },
+  "individual_pdfs": {
+    "pages": 30,
+    "elapsed_s": 78.51740410000002,
+    "pages_per_min": 22.924854,
+    "median_s": 2.254234,
+    "p95_s": 5.523406,
+    "peak_allocated_MiB": 3440
+  },
+  "by_field": {
+    "documents": {
+      "raw_matches": 10,
+      "app_matches": 10,
+      "total": 10
+    },
+    "benefits": {
+      "raw_matches": 9,
+      "app_matches": 10,
+      "total": 10
+    },
+    "application": {
+      "raw_matches": 10,
+      "app_matches": 10,
+      "total": 10
+    }
+  },
+  "gpu_electricity": {
+    "tariff_INR_per_kWh": 10,
+    "gpu_mJ": 4088986,
+    "gpu_Wh": 1.135829,
+    "gpu_INR_per_1000_pages": 0.37861
+  },
+  "shared_laptop": {
+    "price_INR": 60000,
+    "years": 3,
+    "days_per_year": 250,
+    "hours_per_day": 8,
+    "assumed_watts": 100,
+    "tariff_INR_per_kWh": 10,
+    "hardware_INR_per_day": 80,
+    "power_INR_per_day": 8,
+    "scenarios": [
+      {
+        "pages_per_day": 10,
+        "INR_per_page": 8.8,
+        "INR_per_1000_pages": 8800.0
+      },
+      {
+        "pages_per_day": 50,
+        "INR_per_page": 1.76,
+        "INR_per_1000_pages": 1760.0
+      },
+      {
+        "pages_per_day": 100,
+        "INR_per_page": 0.88,
+        "INR_per_1000_pages": 880.0
+      }
+    ]
+  }
+}
